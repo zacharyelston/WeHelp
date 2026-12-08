@@ -245,6 +245,27 @@ Reading the imprint from a photo:
 | Specialised imprint pipelines (e.g. GO-PILL 2025, YOLO + text-spotting) | **reference**: the literature reports that conventional OCR degrades on engraved, curved or low-contrast imprints; these add straightening and contrast enhancement |
 | General multimodal models | **evaluate later**: one small study reported 88% on high-quality photos, with errors dominated by misread imprints. Sending images to an outside service needs a policy decision even when no patient is in frame |
 | `pill-id` (PyPI) | **evaluate**: open-source identifier combining vision models with an embedded database and an imprint search. Activity, license and data source *unverified* |
+| OCRX (in-house; `zacharyelston/OCRX`, private when reviewed, to be made public) | **reference, and the test bench for #278**: a macOS desk scanner in Python that reads pages with the same Apple Vision text recognition the iOS app would use. Not a dependency: macOS-only, no licence file yet and no automated tests. Read from the code on 2026-12-08, not run |
+
+What OCRX shows for a pill photo step (#278):
+
+- **Carries over:** checks before capture (sharpness, glare, motion,
+  brightness) that gate a "ready" state; physical size in millimetres from
+  an AprilTag beside the subject, which would supply the pill size that
+  DailyMed labels list and a phone photo lacks; a colour-balance reading,
+  which a printed card with a white patch would turn into a colour
+  reference; and per-line text, confidence and box, which fits showing the
+  imprint as read.
+- **Works against pills as written:** language correction is on, which
+  would "correct" imprints such as "L484"; the lighting flatten and the
+  light-evenness target remove shading, and shading is the only signal in
+  a debossed imprint; page detection looks for a large bright
+  quadrilateral, so a pill needs its own detector and crop; and its target
+  of 150 DPI is far too low. As an estimate, a 2 mm character is about 12
+  pixels tall at 150 DPI, so pills need a close-up at several hundred DPI.
+- **Use:** measure imprint reads on a Mac with a "pill mode" (language
+  correction off, pill crop, no flatten, directional light) before writing
+  any Swift, so the spike is repeatable.
 
 Search:
 

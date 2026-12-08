@@ -24,6 +24,11 @@ All notable changes to WeHelp are documented here. Format follows
 - **Denser tables and cards,** so more fits on screen.
 
 ### Added
+- Lit review: OCRX, an in-house desk scanner, as a reference and test bench
+  for reading pill imprints (#278). What carries over (capture checks,
+  size from an AprilTag, a colour reference) and what works against pills
+  as written (language correction, lighting flatten, low resolution).
+  Documentation only.
 - Lit review for pill identification, a proposed provider tool (post-V1):
   reference data (DailyMed labels), image sets, reading imprints from
   photos, search, reported accuracy, the regulatory and counterfeit
