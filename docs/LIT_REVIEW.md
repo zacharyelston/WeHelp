@@ -305,8 +305,11 @@ precedent to copy for the appearance-only case.
 
 Decided (2026-12-08): the shared database is a wiki, and the app uses it.
 A wiki gives what the direction above needs: one page per pill, every
-change versioned and attributed, review of edits, and open reading. Which
-wiki is not decided. A third search round covered the options and how
+change versioned and attributed, and review of edits. It is a separate,
+web-based host that the apps use as a shared resource. It is not a public
+website and not a social network for clinicians: no public pages, sign-up,
+profiles or feeds, and people reach it only through the apps. Which wiki
+software is not decided (#279). A third search round covered the options and how
 existing wikis keep contributed medical content trustworthy:
 
 | Candidate | Verdict |
@@ -334,7 +337,9 @@ How a wiki fits the rules already in place:
 - **The app needs a path to the wiki.** Today a phone reaches only its Back
   Office through the Relay, and the Back Office reaches only the Relay and
   the Registry. Either the Back Office fetches and caches wiki pages, or
-  the app reads the wiki directly as public data. ARCHITECTURE.md needs to
+  the app calls the host directly. Because the host is not public, it must
+  know a caller is a WeHelp provider; the Registry's signed office list is
+  one way to do that without separate accounts. ARCHITECTURE.md needs to
   say which.
 - **Seeding.** The DailyMed index becomes the wiki's starting content, so a
   page exists for each labelled product before anyone contributes.
