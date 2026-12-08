@@ -32,7 +32,9 @@ backlog in alzacai/WeHelp was copied over and is referenced as
 - DB integration tests run when `WEHELP_TEST_DATABASE_URL` is set (a
   user that can create databases); CI sets it.
 - Test/vet: `make test` (runs with `-race`), `make vet`. CI runs go, ios,
-  docker and openapi on every PR, and all four are required to merge.
+  docker and openapi on every PR, and all four are required to merge. A PR
+  that changes only documentation (files under `docs/` and Markdown) skips
+  them; the skipped checks count as passed.
 - Run with local Postgres: `make compose-up` then `make run` (or `wehelpd serve`)
 - Migrations: Flyway. `make db-migrate` (containerized) or `wehelpd migrate`
   (needs flyway CLI on PATH). The compose `migrate` service runs before
