@@ -209,7 +209,7 @@ not required. The proposal is a first entry in a new "Tools" section of the
 provider view.
 
 Reviewed December 2026 from web research. The work is tracked in epic #281
-(#272 to #280, all `needs-spec`), and verdicts are provisional until those
+(#272 to #280 and #282, all `needs-spec`), and verdicts are provisional until those
 are specified. Decisions left open are tabled in the shared wiki issue
 (#279) and the regulatory and legal review (#280). Items marked *unverified* were not
 checked at the source and must be confirmed before the matching issue becomes
@@ -308,8 +308,12 @@ A wiki gives what the direction above needs: one page per pill, every
 change versioned and attributed, and review of edits. It is a separate,
 web-based host that the apps use as a shared resource. It is not a public
 website and not a social network for clinicians: no public pages, sign-up,
-profiles or feeds, and people reach it only through the apps. Which wiki
-software is not decided (#279). A third search round covered the options and how
+profiles or feeds, and people reach it only through the apps. It is
+private and Git-backed. Tools may be subscription-based: an installation
+buys a tool as a separate service, and that grants access to its shared
+resource (#282). The Registry records one subscription status per practice
+today and has no per-tool entitlements; prior art for entitlements has not
+been reviewed yet. Which wiki software is not decided (#279). A third search round covered the options and how
 existing wikis keep contributed medical content trustworthy:
 
 | Candidate | Verdict |
