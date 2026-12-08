@@ -28,7 +28,7 @@ All notable changes to WeHelp are documented here. Format follows
   reference data (DailyMed labels), image sets, reading imprints from
   photos, search, reported accuracy, the regulatory and counterfeit
   context, and prior art for a shared identification database across
-  practices. Documentation only; items not checked at the source are marked
+  practices, to be kept as a wiki the app uses. Documentation only; items not checked at the source are marked
   unverified, and no issues are filed yet (`docs/LIT_REVIEW.md`).
 - Pictures in forms on the iPhone (#198). A display item's image loads
   through the pinned connection from the form version's assets. It's checked

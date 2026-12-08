@@ -301,6 +301,42 @@ No system was found that pools pill appearance sightings from emergency
 departments. That is the gap this would fill, and it also means there is no
 precedent to copy for the appearance-only case.
 
+Decided (2026-12-08): the shared database is a wiki, and the app uses it.
+A wiki gives what the direction above needs: one page per pill, every
+change versioned and attributed, review of edits, and open reading. Which
+wiki is not decided. A third search round covered the options and how
+existing wikis keep contributed medical content trustworthy:
+
+| Candidate | Verdict |
+|---|---|
+| Wikibase (the software behind Wikidata), self-hosted | **evaluate**: a structured-data wiki, so imprint, color and shape are queryable fields, not prose. The suite asks for a public Linux server with at least 8 GB of memory and a domain, which is a service WeHelp would run centrally, not on a Back Office. Its edit API and federation were not confirmed (*unverified*) |
+| Wikidata itself | **evaluate later**: a possible place to link pill pages to existing drug items. Whether it has properties for imprint or pill images, and its licence terms for this use, were not confirmed (*unverified*) |
+| Git-backed wikis (Gollum, MIT; Wiki.js, AGPL) | **evaluate**: pages are files in a Git repository, readable and writable through Git as well as an API. This matches the V2 direction of patient Git records (#212, #222), so the project would run one storage model, not two. Current maintenance of both is *unverified* |
+| The GitHub wiki on this repository | **skip** for data: enabled, but it has no structured fields, no review step and needs GitHub accounts. Suitable for a prototype of page layout only |
+| WikEM (emergency medicine wiki) | **reference** for review: anonymous edits are removed, every edit is flagged for patrol by an editorial board, and its mobile app delays new edits in case they are wrong |
+| Radiopaedia | **reference** for review: registered users edit freely, an editorial board reviews every edit, and reviewers may not moderate their own |
+| iNaturalist | **reference** for the contribution model: a photo observation becomes "Research Grade" when the community agrees on an identification, and only those records are exported for research. Critics note that two agreeing people is a low bar and that it has no reputation system |
+
+How a wiki fits the rules already in place:
+
+- **The wiki holds pages about pills, not about patients.** A page is an
+  appearance (imprint, color, shape, photos), what it has been identified
+  as, and at what evidence level. The identification a nurse records for a
+  visit stays in the Back Office with `tenant_id` and `audit.Record`. This
+  keeps the wiki outside patient data, provided contributions are stripped
+  of visit details before they leave.
+- **Contribution is a deliberate, reviewed step.** A provider chooses to
+  contribute; an edit is held until reviewed, as on WikEM. The page shows
+  the contributing practice only as the sharing rule (open question above)
+  allows.
+- **The app needs a path to the wiki.** Today a phone reaches only its Back
+  Office through the Relay, and the Back Office reaches only the Relay and
+  the Registry. Either the Back Office fetches and caches wiki pages, or
+  the app reads the wiki directly as public data. ARCHITECTURE.md needs to
+  say which.
+- **Seeding.** The DailyMed index becomes the wiki's starting content, so a
+  page exists for each labelled product before anyone contributes.
+
 What the research implies for the design:
 
 - **Record from the first release.** Value depends on accumulated data, so
@@ -314,10 +350,10 @@ What the research implies for the design:
 - **Photos may be the scarcest asset.** The public consumer-grade image set
   has been frozen since 2018. Real photos with a confirmed label would
   support the later photo step.
-- **It needs a new central service.** Today patient data lives only in the
-  Back Office, and the Relay and Registry hold none. A cross-practice
-  database is new infrastructure and needs issue-level justification, an
-  ARCHITECTURE.md change and a SECURITY.md threat model entry.
+- **The wiki is a new central service.** Today patient data lives only in
+  the Back Office, and the Relay and Registry hold none. The wiki is new
+  infrastructure and needs issue-level justification, an ARCHITECTURE.md
+  change and a SECURITY.md threat model entry.
 - **A sighting can identify a patient even with no name.** A rare pill, a
   date and a small facility may be enough. HIPAA de-identification (45 CFR
   164.514(b)) is by Safe Harbor or Expert Determination; Safe Harbor is
@@ -392,6 +428,15 @@ Sources:
 - https://www.hhs.gov/guidance/document/disclosures-public-health-activities
 - https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.512
 - https://jmir.org/2024/1/e51397/PDF
+- https://www.mediawiki.org/wiki/Wikibase/Suite
+- https://wikiba.se/install
+- https://github.com/gollum/gollum
+- https://en.wikipedia.org/wiki/Wiki.js
+- https://blog.wikem.org/the-wiki-review-process/
+- https://radiopaedia.org/articles/getting-started-for-new-editors
+- https://radiopaedia.org/peer-review-policy
+- https://help.inaturalist.org/support/solutions/articles/151000169936
+- https://forum.inaturalist.org/t/does-research-grade-actually-mean-anything/37293
 
 ## Non-Go prior art worth knowing
 
