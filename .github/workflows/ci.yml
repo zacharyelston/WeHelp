@@ -6,7 +6,36 @@ on:
   pull_request:
 
 jobs:
+  # Decides whether a pull request touches anything besides documentation
+  # (files under docs/ and Markdown anywhere). The four jobs below skip when
+  # it does not; a skipped job still satisfies its required check. Pushes to
+  # main always run everything, and so does anything this job can't classify:
+  # the others run unless it says exactly "false".
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit and its parents: HEAD^1 is the base branch.
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          if [ "$EVENT" = "pull_request" ] && files=$(git diff --name-only --no-renames HEAD^1 HEAD); then
+            if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '(^docs/|\.md$)'; then
+              code=false
+            fi
+            printf '%s\n' "$files"
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   go:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -54,6 +83,8 @@ jobs:
         run: node --test web/*.test.js
 
   ios:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +104,8 @@ jobs:
           scripts/check-ios-release.sh build/release/Build/Products/Release-iphonesimulator/WeHelp.app ios/WeHelp.xcodeproj
 
   docker:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -92,6 +125,8 @@ jobs:
           echo "field image ok"
 
   openapi:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
