@@ -199,6 +199,256 @@ care. Verdicts are provisional until the work issues are specified.
 | SurveyJS (JSON form schema) | **reference**: a mature JSON schema for branching forms, with a declarative expression language |
 | Apple ResearchKit | **reference**: native iOS survey steps and navigation rules; may suit the kiosk walker |
 
+## Pill identification (post-V1, epic #281)
+
+Requirement: an emergency department nurse asked for a way to photograph a
+pill and have it identified. Mostly these are patients' unlabelled home
+medications; sometimes pills found on overdose patients, or loose pills. A
+ranked shortlist that the nurse confirms is acceptable; a single answer is
+not required. The proposal is a first entry in a new "Tools" section of the
+provider view.
+
+Reviewed December 2026 from web research. The work is tracked in epic #281
+(#272 to #280 and #282, all `needs-spec`), and verdicts are provisional until those
+are specified. Decisions left open are tabled in the shared wiki issue
+(#279) and the regulatory and legal review (#280). Items marked *unverified* were not
+checked at the source and must be confirmed before the matching issue becomes
+`agent-ready`. **evaluate** here means "test before deciding".
+
+Reference data (what a pill looks like):
+
+| Candidate | Verdict |
+|---|---|
+| **DailyMed SPL bulk downloads** (NLM) | **adopt**: the only current public source found for imprint, color, shape, size and score. Full sets plus daily, weekly and monthly update zips. Human Rx is about 17 GB and OTC about 33 GB, so parsing belongs in a central build, not on the Back Office. US government work; NLM asks for attribution. DailyMed-specific reuse terms *unverified* |
+| DailyMed v2 web API | **skip** for search: no query by imprint, color or shape. Useful for fetching one label by SET ID |
+| NLM Pillbox final dataset | **reference**: retired January 2021; NLM states it should not be used for identification. Its schema (`SPLIMPRINT`, `SPLCOLOR`, `SPLSHAPE`) is the model for ours |
+| Pillbox source scripts (HHS, GitHub) | **reference**: Python scripts that turn SPL files into a pill-focused view. Read before writing a parser. Activity and license *unverified* |
+| RxNorm `getNDCProperties` | **reference**: returns imprint and color for a known NDC; a cross-check on parsed data, not a search |
+| openFDA NDC endpoint | **evaluate**: no appearance fields at top level; a possible source for DEA schedule and marketing status if SPL parsing does not give them cleanly |
+| NLM RxImage API | **dead**: shut down December 2021 |
+| Commercial identifiers (Drugs.com and similar) | **skip**: licensing terms unknown; would add an outside dependency to a clinical path |
+
+Images (for evaluation and, later, a model):
+
+| Candidate | Verdict |
+|---|---|
+| Labeler-submitted SPLIMAGE files in DailyMed zips | **evaluate**: the spec defines 1024x768 JPEGs shipped beside the label XML. Coverage across labels is *unverified*; measure it in the first data probe |
+| NLM C3PI image set | **adopt for evaluation only**: about 4,000 reference and 133,000 consumer-grade images per the catalog; frozen since 2018; ODbL. Counts differ between sources |
+| ePillID benchmark | **reference**: 13k images, 4,902 pill types, mostly one image per class. The standard low-shot benchmark |
+| MEDISEG (2026) | **reference**: 32 pill types, multi-pill scenes. Relevant to detecting several pills in one photo, not to identification at scale |
+
+Reading the imprint from a photo:
+
+| Candidate | Verdict |
+|---|---|
+| Apple Vision on-device text recognition | **evaluate**: keeps photos on the phone, but no published measurement on pill imprints was found. Test on real debossed tablets before specifying a photo step |
+| Specialised imprint pipelines (e.g. GO-PILL 2025, YOLO + text-spotting) | **reference**: the literature reports that conventional OCR degrades on engraved, curved or low-contrast imprints; these add straightening and contrast enhancement |
+| General multimodal models | **evaluate later**: one small study reported 88% on high-quality photos, with errors dominated by misread imprints. Sending images to an outside service needs a policy decision even when no patient is in frame |
+| `pill-id` (PyPI) | **evaluate**: open-source identifier combining vision models with an embedded database and an imprint search. Activity, license and data source *unverified* |
+
+Search:
+
+| Candidate | Verdict |
+|---|---|
+| Postgres `pg_trgm` | **adopt**: trigram similarity on a normalised imprint column covers partial and misread imprints with no new infrastructure. It is a Postgres contrib extension the migrations do not enable yet (they enable `citext` and `pgcrypto`) |
+| Dedicated search engine | **skip**: new infrastructure beyond what ARCHITECTURE.md lists, and unnecessary at this data size |
+
+What the evidence says about accuracy (figures as reported by the sources
+below; none reproduced here):
+
+- Research benchmarks: about 94% top-5 on the NIH challenge data.
+- Consumer photos: 78% top-1 (a 2023 system); 51% top-1 and 78% top-5 at
+  best in a smartphone study.
+- Clinical datasets: 21% to 90% depending on dataset and platform (JMIR
+  Medical Informatics, 2026).
+- Published accuracy evaluations of pill identification apps are close to
+  absent (systematic review).
+
+Design consequence: return a ranked shortlist, show the imprint as read, let
+the nurse correct it, and decline when confidence is low.
+
+Regulatory and safety context:
+
+- **21 CFR 206** requires a code imprint on solid oral drug products; the
+  imprint with size and shape must identify the product. Dietary supplements
+  appear to fall outside it (*unverified*), so unmarked pills are expected.
+- **FDA clinical decision support guidance (January 2026)** excludes software
+  that analyses medical images from the non-device category. Whether a pill
+  photo is a "medical image" was not addressed in the sources found. This
+  needs a regulatory opinion before clinical use.
+- **Counterfeits:** appearance identifies what a pill imitates, not its
+  contents. CDC reports about 115 million counterfeit pills seized in 2023,
+  most imitating M-30 oxycodone.
+
+Shared identification database (direction set 2026-12-08):
+
+The intended long-term value is a database built from what every user of
+the tool contributes (photos, imprints as read, confirmed identifications),
+shared between providers for public health findings. This is a goal, not a
+design. A second search round covered who already pools this kind of data:
+
+| Candidate | Verdict |
+|---|---|
+| StreetCheck (Brandeis, with the Massachusetts Department of Public Health) | **reference, the closest model**: a web and mobile platform that pools community drug-checking samples across sites, with roles (collector, operator, administrator), groups for programs and tenants for states, and public trends from limited anonymous sample data. Its samples are lab-tested, not identified by appearance |
+| Massachusetts Drug Supply Data Stream | **reference**: the statewide program StreetCheck serves; results reviewed with the state health department and used for cross-site alerts |
+| Washington (ADAI) drug checking data | **reference**: public reporting of pills sold as M30 |
+| DEA counterfeit pill imprint reports | **reference**: counterfeit rates by imprint from seizures |
+| DrugsData (Erowid Center) | **reference; do not import**: mailed samples tested by GC/MS, each published with a photo and physical description. Its terms require written permission to copy data into a shared database. Intake appeared paused in 2024 (*unverified* whether it has resumed) |
+| National Poison Data System | **reference**: poison centers upload de-identified cases every few minutes, with automated anomaly detection reviewed by toxicologists and CDC. A likely partner or recipient; its data is not openly reusable |
+| CDC NSSP and DOSE | **reference**: about 85% of US emergency departments already send de-identified visit data through health departments, usually within 24 hours. This covers overdose visits, not what a pill looked like |
+| NDEWS and DAWN | **reference**: sentinel sites and hospital record review for emerging substances, with weekly briefings. How sentinel emergency departments report was not found (*unverified*) |
+| Crowd labelling studies in medical imaging | **reference**: filtered, aggregated crowd labels approached expert agreement in one ultrasound study, using contributor track record and about seven opinions per item. A single confirmation per pill is weaker than that |
+
+No system was found that pools pill appearance sightings from emergency
+departments. That is the gap this would fill, and it also means there is no
+precedent to copy for the appearance-only case.
+
+Decided (2026-12-08): the shared database is a wiki, and the app uses it.
+A wiki gives what the direction above needs: one page per pill, every
+change versioned and attributed, and review of edits. It is a separate,
+web-based host that the apps use as a shared resource. It is not a public
+website and not a social network for clinicians: no public pages, sign-up,
+profiles or feeds, and people reach it only through the apps. It is
+private and Git-backed. Tools may be subscription-based: an installation
+buys a tool as a separate service, and that grants access to its shared
+resource (#282). The Registry records one subscription status per practice
+today and has no per-tool entitlements; prior art for entitlements has not
+been reviewed yet. Which wiki software is not decided (#279). A third search round covered the options and how
+existing wikis keep contributed medical content trustworthy:
+
+| Candidate | Verdict |
+|---|---|
+| Wikibase (the software behind Wikidata), self-hosted | **evaluate**: a structured-data wiki, so imprint, color and shape are queryable fields, not prose. The suite asks for a public Linux server with at least 8 GB of memory and a domain, which is a service WeHelp would run centrally, not on a Back Office. Its edit API and federation were not confirmed (*unverified*) |
+| Wikidata itself | **evaluate later**: a possible place to link pill pages to existing drug items. Whether it has properties for imprint or pill images, and its licence terms for this use, were not confirmed (*unverified*) |
+| Git-backed wikis (Gollum, MIT; Wiki.js, AGPL) | **evaluate**: pages are files in a Git repository, readable and writable through Git as well as an API. This matches the V2 direction of patient Git records (#212, #222), so the project would run one storage model, not two. Current maintenance of both is *unverified* |
+| The GitHub wiki on this repository | **skip** for data: enabled, but it has no structured fields, no review step and needs GitHub accounts. Suitable for a prototype of page layout only |
+| WikEM (emergency medicine wiki) | **reference** for review: anonymous edits are removed, every edit is flagged for patrol by an editorial board, and its mobile app delays new edits in case they are wrong |
+| Radiopaedia | **reference** for review: registered users edit freely, an editorial board reviews every edit, and reviewers may not moderate their own |
+| iNaturalist | **reference** for the contribution model: a photo observation becomes "Research Grade" when the community agrees on an identification, and only those records are exported for research. Critics note that two agreeing people is a low bar and that it has no reputation system |
+
+How a wiki fits the rules already in place:
+
+- **The wiki holds pages about pills, not about patients.** A page is an
+  appearance (imprint, color, shape, photos), what it has been identified
+  as, and at what evidence level. The identification a nurse records for a
+  visit stays in the Back Office with `tenant_id` and `audit.Record`. This
+  keeps the wiki outside patient data, provided contributions are stripped
+  of visit details before they leave.
+- **Contribution is a deliberate, reviewed step.** A provider chooses to
+  contribute; an edit is held until reviewed, as on WikEM. The page shows
+  the contributing practice only as the sharing rule (open question above)
+  allows.
+- **The app needs a path to the wiki.** Today a phone reaches only its Back
+  Office through the Relay, and the Back Office reaches only the Relay and
+  the Registry. Either the Back Office fetches and caches wiki pages, or
+  the app calls the host directly. Because the host is not public, it must
+  know a caller is a WeHelp provider; the Registry's signed office list is
+  one way to do that without separate accounts. ARCHITECTURE.md needs to
+  say which.
+- **Seeding.** The DailyMed index becomes the wiki's starting content, so a
+  page exists for each labelled product before anyone contributes.
+
+What the research implies for the design:
+
+- **Record from the first release** (decided 2026-12-08, #276). Value depends on accumulated data, so
+  an identification should be stored when it is confirmed (with
+  `audit.Record` and `tenant_id`), not added later.
+- **A confirmed sighting is an opinion, not a result.** Appearance shows
+  what a pill imitates. Each record needs its evidence level: matched by
+  imprint, confirmed by the patient or a pharmacy label, or confirmed by a
+  toxicology or drug-checking result. Findings should weight these
+  differently.
+- **Photos may be the scarcest asset.** The public consumer-grade image set
+  has been frozen since 2018. Real photos with a confirmed label would
+  support the later photo step.
+- **The wiki is a new central service.** Today patient data lives only in
+  the Back Office, and the Relay and Registry hold none. The wiki is new
+  infrastructure and needs issue-level justification, an ARCHITECTURE.md
+  change and a SECURITY.md threat model entry.
+- **A sighting can identify a patient even with no name.** A rare pill, a
+  date and a small facility may be enough. HIPAA de-identification (45 CFR
+  164.514(b)) is by Safe Harbor or Expert Determination; Safe Harbor is
+  generally summarised as removing dates more specific than a year and
+  geography below state level, with a limited ZIP code allowance (*unverified*
+  at the source: the HHS page could not be fetched). Photos need a rule
+  that nothing but the pill is in frame.
+- **Sharing between providers and reporting to a health authority are
+  different legal paths.** 45 CFR 164.512(b) permits disclosure to a public
+  health authority without authorization. Sharing with other providers for
+  general findings is not covered by that and would rest on de-identification
+  or another basis. This needs legal review, alongside the FDA question
+  above.
+- **Volume.** One department produces little. Findings need many
+  contributing sites, or a partner (a poison center or health department)
+  that already aggregates.
+
+Decided (2026-12-08): every table this work adds carries `tenant_id`, as
+ARCHITECTURE.md invariant 4 requires; no exception for reference data. A
+provider takes the picture, so a tenant always exists. On a recorded
+identification the tenant is also the source metadata for the later sharing
+feature.
+
+Open questions against the current design (to settle in spec review):
+
+- What a shared sighting may say about its source. `tenant_id` names the
+  practice, not a patient, but a feed described as de-identified has to
+  state whether the practice is disclosed, coarsened (to a region, say) or
+  withheld.
+- The Back Office opens outbound connections only to its Relay and the
+  Registry. How a centrally built index file reaches it is not designed.
+- The V1 practice is a naturopath office, and the provider view is reached
+  by a device paired to a practice. An emergency department is a different
+  deployment; who runs the Back Office for it is undecided.
+
+Sources:
+
+- https://www.nlm.nih.gov/pubs/techbull/ja20/ja20_pillbox_discontinue.html
+- https://www.nlm.nih.gov/pubs/techbull/so21/so21_rximage_api.html
+- https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-drug-labels.cfm
+- https://dailymed.nlm.nih.gov/dailymed/app-support-web-services.cfm
+- https://dailymed.nlm.nih.gov/dailymed/splimage-guidelines.cfm
+- https://www.nlm.nih.gov/web_policies.html
+- https://github.com/HHS/pillbox_docs/wiki/Pillbox-API-documentation
+- https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCProperties.html
+- https://open.fda.gov/apis/drug/ndc/searchable-fields/
+- https://catalog.data.gov/dataset/computational-photography-project-for-pill-identification-c3pi
+- https://arxiv.org/pdf/2005.14288
+- https://arxiv.org/abs/2603.10825
+- https://pypi.org/project/pill-id/
+- https://www.mdpi.com/2227-7390/14/2/356
+- https://link.springer.com/10.1038/s41746-019-0086-0
+- https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9883737/
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC8367115
+- https://medinform.jmir.org/2026/1/e79160/PDF
+- https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11391868/
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC7861418
+- https://www.ecfr.gov/current/title-21/chapter-I/subchapter-C/part-206/section-206.10
+- https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software
+- https://www.cdc.gov/mmwr/volumes/73/wr/mm7329a2.htm
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC9531987
+- https://adai.uw.edu/wadata/drugchecking/index.html
+- https://www.dea.gov/counterfeit-pills
+- https://heller.brandeis.edu/opioid-policy/community-resources/street-check/index.html
+- https://heller.brandeis.edu/opioid-policy/pdfs/la_green_july10-1.pdf
+- https://drugsdata.org/faq
+- https://poisoncenters.org/national-poison-data-system
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC7483106
+- https://www.cdc.gov/nssp/php/about/
+- https://nida.nih.gov/related-topics/trends-statistics/national-drug-early-warning-system-ndews
+- https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html
+- https://www.hhs.gov/guidance/document/disclosures-public-health-activities
+- https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.512
+- https://jmir.org/2024/1/e51397/PDF
+- https://www.mediawiki.org/wiki/Wikibase/Suite
+- https://wikiba.se/install
+- https://github.com/gollum/gollum
+- https://en.wikipedia.org/wiki/Wiki.js
+- https://blog.wikem.org/the-wiki-review-process/
+- https://radiopaedia.org/articles/getting-started-for-new-editors
+- https://radiopaedia.org/peer-review-policy
+- https://help.inaturalist.org/support/solutions/articles/151000169936
+- https://forum.inaturalist.org/t/does-research-grade-actually-mean-anything/37293
+
 ## Non-Go prior art worth knowing
 
 OpenEMR (PHP), GNU Health (Python), HAPI FHIR (Java), Medplum (TS) — all
