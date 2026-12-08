@@ -6,6 +6,11 @@ All notable changes to WeHelp are documented here. Format follows
 ## [Unreleased]
 
 ### Changed
+- CI skips the go, ios, docker and openapi jobs on pull requests that change
+  only documentation (files under `docs/` and Markdown anywhere). A small
+  `changes` job decides; skipped jobs still satisfy the required checks.
+  Pushes to `main`, and any pull request the job can't classify, run
+  everything as before.
 - The presentation's eleven staff web screenshots are retaken with the new
   sidebar and teal look, on the training week's demo data (alt text and
   speaker notes updated to match).
