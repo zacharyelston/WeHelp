@@ -289,12 +289,18 @@ Later phase, public health sharing:
 
 No system linking emergency department pill sightings to these was found.
 
+Decided (2026-12-08): every table this work adds carries `tenant_id`, as
+ARCHITECTURE.md invariant 4 requires; no exception for reference data. A
+provider takes the picture, so a tenant always exists. On a recorded
+identification the tenant is also the source metadata for the later sharing
+feature.
+
 Open questions against the current design (to settle in spec review):
 
-- The index tables would hold public reference data that is the same for
-  every practice. ARCHITECTURE.md invariant 4 and CONTRIBUTING.md require
-  `tenant_id` on every table, so this needs either the column or a written
-  exception.
+- What a shared sighting may say about its source. `tenant_id` names the
+  practice, not a patient, but a feed described as de-identified has to
+  state whether the practice is disclosed, coarsened (to a region, say) or
+  withheld.
 - The Back Office opens outbound connections only to its Relay and the
   Registry. How a centrally built index file reaches it is not designed.
 - The V1 practice is a naturopath office, and the provider view is reached
