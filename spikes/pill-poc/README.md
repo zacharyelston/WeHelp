@@ -46,5 +46,6 @@ app, and it is not for clinical use.
 | `pillsearch.py` | Imprint normalisation, similarity scoring, grouping, the shortlist |
 | `evaluate.py` | Ambiguity counts, damaged-imprint tests, a household list |
 | `serve.py` | Local web form |
+| `compact.py` | Measures how small an on-device index would be (`compact.py pills.sqlite compact.sqlite`) |
 
 Source: National Library of Medicine (RxNorm, DailyMed).

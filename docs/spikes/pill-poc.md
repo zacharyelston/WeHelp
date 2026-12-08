@@ -105,6 +105,53 @@ imprints were taken from the index, so those four are not independent.
    tool cannot yet tell "close to the right pill" from "close to a
    different pill".
 
+## Could the index live on the phone?
+
+Proposed 2026-12-08: keep the index in the app and use Apple Vision to
+read the imprint, so search works offline and nothing leaves the phone.
+Measured with `compact.py`, which keeps one row per distinct appearance
+and drops the per-labeler rows:
+
+| Index | Rows | On disk | Compressed |
+|---|---|---|---|
+| Proof of concept (one row per labeler's product) | 50,308 | 11.2 MB | not measured |
+| One row per appearance, with a label link | 18,751 | 1.5 MB | 0.6 MB |
+| One row per appearance, no label link | 18,751 | 0.8 MB | 0.3 MB |
+
+At about 1.5 MB the index is small enough to bundle with the app or
+download once. 18,751 rows can be scored in memory, so the phone needs no
+database extension. Not measured: search time on a phone, and the Swift
+port of the scoring.
+
+How the index and Apple Vision help each other:
+
+- Apple's documentation says `customWords` is ignored when language
+  correction is off, and OCRX showed that correction must be off for
+  imprints. So Vision cannot be given the list of valid imprints; the app
+  applies it afterwards by matching what Vision read against the index.
+  That is the search already built here.
+- Vision's read becomes a suggestion in the imprint field that the nurse
+  corrects, which is the design the lit review calls for.
+
+What this changes, to settle in the issues:
+
+- **Search moves to the phone** (#275 becomes Swift, or stays on the Back
+  Office for the staff web only). Recording a confirmed identification
+  still goes to the Back Office (#276).
+- **`tenant_id`.** The decision that every table carries it was about
+  Back Office tables. A reference file inside the app has no tenant;
+  recorded identifications still do.
+- **Data on the phone.** MOBILE_CLIENT.md §9 forbids patient data at
+  rest. The index is public reference data, so it does not conflict, but
+  it would be the first data file the app keeps. The session list of
+  identified pills stays in memory.
+- **Refresh.** RxNorm updates monthly. A bundled index is only as fresh
+  as the last app release; a downloaded one needs a path, and today the
+  phone reaches only its Back Office. Show the data date either way.
+- **Subscription** (#282). A bundled index reaches every install, so the
+  switch would hide the tool, not withhold the data. The existing
+  `features` map in MOBILE_CLIENT.md §12 is the natural place for it.
+
 ## Limits
 
 - No physical pills and no photos. The damaged imprints are simulated; how
