@@ -199,7 +199,7 @@ care. Verdicts are provisional until the work issues are specified.
 | SurveyJS (JSON form schema) | **reference**: a mature JSON schema for branching forms, with a declarative expression language |
 | Apple ResearchKit | **reference**: native iOS survey steps and navigation rules; may suit the kiosk walker |
 
-## Pill identification (post-V1, proposed provider tool)
+## Pill identification (post-V1, epic #281)
 
 Requirement: an emergency department nurse asked for a way to photograph a
 pill and have it identified. Mostly these are patients' unlabelled home
@@ -208,8 +208,10 @@ ranked shortlist that the nurse confirms is acceptable; a single answer is
 not required. The proposal is a first entry in a new "Tools" section of the
 provider view.
 
-Reviewed December 2026 from web research. No issues exist yet, and verdicts
-are provisional until they are specified. Items marked *unverified* were not
+Reviewed December 2026 from web research. The work is tracked in epic #281
+(#272 to #280, all `needs-spec`), and verdicts are provisional until those
+are specified. Decisions left open are tabled in the shared wiki issue
+(#279) and the regulatory and legal review (#280). Items marked *unverified* were not
 checked at the source and must be confirmed before the matching issue becomes
 `agent-ready`. **evaluate** here means "test before deciding".
 
@@ -339,7 +341,7 @@ How a wiki fits the rules already in place:
 
 What the research implies for the design:
 
-- **Record from the first release.** Value depends on accumulated data, so
+- **Record from the first release** (decided 2026-12-08, #276). Value depends on accumulated data, so
   an identification should be stored when it is confirmed (with
   `audit.Record` and `tenant_id`), not added later.
 - **A confirmed sighting is an opinion, not a result.** Appearance shows
