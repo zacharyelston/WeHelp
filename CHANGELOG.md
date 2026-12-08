@@ -24,6 +24,13 @@ All notable changes to WeHelp are documented here. Format follows
 - **Denser tables and cards,** so more fits on screen.
 
 ### Added
+- Pill identification data sources, first look (#273, #274): which public
+  files carry pill appearance data, their size, update schedule and terms,
+  with counts measured from downloaded samples. RxNorm's Current
+  Prescribable Content (75 MB, no licence) already carries imprint, color,
+  shape and size for about 50,000 solid-form products; DailyMed supplies
+  very few pill photos (`docs/spikes/pill-data-sources.md`,
+  `spikes/pill-data/probe.py`).
 - Lit review: OCRX, an in-house desk scanner, as a reference and test bench
   for reading pill imprints (#278). What carries over (capture checks,
   size from an AprilTag, a colour reference) and what works against pills
