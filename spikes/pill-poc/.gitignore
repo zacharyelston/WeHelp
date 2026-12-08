@@ -1,0 +1,4 @@
+# Downloads and the built index are not committed.
+*.zip
+*.sqlite
+__pycache__/

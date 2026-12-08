@@ -24,6 +24,12 @@ All notable changes to WeHelp are documented here. Format follows
 - **Denser tables and cards,** so more fits on screen.
 
 ### Added
+- Pill search proof of concept (epic #281): a throwaway Python index and
+  search over RxNorm's public file, with a local web form. On 1,000
+  over-the-counter products, the right drug was in the top five 99.9% of
+  the time from an exact imprint with colour and shape, and 94.7% with one
+  character missing when size is known. Not tested on photos or physical
+  pills (`spikes/pill-poc/`, `docs/spikes/pill-poc.md`).
 - Lit review: OCRX, an in-house desk scanner, as a reference and test bench
   for reading pill imprints (#278). What carries over (capture checks,
   size from an AprilTag, a colour reference) and what works against pills
