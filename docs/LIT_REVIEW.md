@@ -278,16 +278,62 @@ Regulatory and safety context:
   contents. CDC reports about 115 million counterfeit pills seized in 2023,
   most imitating M-30 oxycodone.
 
-Later phase, public health sharing:
+Shared identification database (direction set 2026-12-08):
+
+The intended long-term value is a database built from what every user of
+the tool contributes (photos, imprints as read, confirmed identifications),
+shared between providers for public health findings. This is a goal, not a
+design. A second search round covered who already pools this kind of data:
 
 | Candidate | Verdict |
 |---|---|
-| Massachusetts Drug Supply Data Stream | **reference**: drug-checking results reviewed with the state health department |
+| StreetCheck (Brandeis, with the Massachusetts Department of Public Health) | **reference, the closest model**: a web and mobile platform that pools community drug-checking samples across sites, with roles (collector, operator, administrator), groups for programs and tenants for states, and public trends from limited anonymous sample data. Its samples are lab-tested, not identified by appearance |
+| Massachusetts Drug Supply Data Stream | **reference**: the statewide program StreetCheck serves; results reviewed with the state health department and used for cross-site alerts |
 | Washington (ADAI) drug checking data | **reference**: public reporting of pills sold as M30 |
 | DEA counterfeit pill imprint reports | **reference**: counterfeit rates by imprint from seizures |
-| NDEWS, DrugsData, StreetCheck | **not yet reviewed**: the search returned nothing usable |
+| DrugsData (Erowid Center) | **reference; do not import**: mailed samples tested by GC/MS, each published with a photo and physical description. Its terms require written permission to copy data into a shared database. Intake appeared paused in 2024 (*unverified* whether it has resumed) |
+| National Poison Data System | **reference**: poison centers upload de-identified cases every few minutes, with automated anomaly detection reviewed by toxicologists and CDC. A likely partner or recipient; its data is not openly reusable |
+| CDC NSSP and DOSE | **reference**: about 85% of US emergency departments already send de-identified visit data through health departments, usually within 24 hours. This covers overdose visits, not what a pill looked like |
+| NDEWS and DAWN | **reference**: sentinel sites and hospital record review for emerging substances, with weekly briefings. How sentinel emergency departments report was not found (*unverified*) |
+| Crowd labelling studies in medical imaging | **reference**: filtered, aggregated crowd labels approached expert agreement in one ultrasound study, using contributor track record and about seven opinions per item. A single confirmation per pill is weaker than that |
 
-No system linking emergency department pill sightings to these was found.
+No system was found that pools pill appearance sightings from emergency
+departments. That is the gap this would fill, and it also means there is no
+precedent to copy for the appearance-only case.
+
+What the research implies for the design:
+
+- **Record from the first release.** Value depends on accumulated data, so
+  an identification should be stored when it is confirmed (with
+  `audit.Record` and `tenant_id`), not added later.
+- **A confirmed sighting is an opinion, not a result.** Appearance shows
+  what a pill imitates. Each record needs its evidence level: matched by
+  imprint, confirmed by the patient or a pharmacy label, or confirmed by a
+  toxicology or drug-checking result. Findings should weight these
+  differently.
+- **Photos may be the scarcest asset.** The public consumer-grade image set
+  has been frozen since 2018. Real photos with a confirmed label would
+  support the later photo step.
+- **It needs a new central service.** Today patient data lives only in the
+  Back Office, and the Relay and Registry hold none. A cross-practice
+  database is new infrastructure and needs issue-level justification, an
+  ARCHITECTURE.md change and a SECURITY.md threat model entry.
+- **A sighting can identify a patient even with no name.** A rare pill, a
+  date and a small facility may be enough. HIPAA de-identification (45 CFR
+  164.514(b)) is by Safe Harbor or Expert Determination; Safe Harbor is
+  generally summarised as removing dates more specific than a year and
+  geography below state level, with a limited ZIP code allowance (*unverified*
+  at the source: the HHS page could not be fetched). Photos need a rule
+  that nothing but the pill is in frame.
+- **Sharing between providers and reporting to a health authority are
+  different legal paths.** 45 CFR 164.512(b) permits disclosure to a public
+  health authority without authorization. Sharing with other providers for
+  general findings is not covered by that and would rest on de-identification
+  or another basis. This needs legal review, alongside the FDA question
+  above.
+- **Volume.** One department produces little. Findings need many
+  contributing sites, or a partner (a poison center or health department)
+  that already aggregates.
 
 Decided (2026-12-08): every table this work adds carries `tenant_id`, as
 ARCHITECTURE.md invariant 4 requires; no exception for reference data. A
@@ -335,6 +381,17 @@ Sources:
 - https://pmc.ncbi.nlm.nih.gov/articles/PMC9531987
 - https://adai.uw.edu/wadata/drugchecking/index.html
 - https://www.dea.gov/counterfeit-pills
+- https://heller.brandeis.edu/opioid-policy/community-resources/street-check/index.html
+- https://heller.brandeis.edu/opioid-policy/pdfs/la_green_july10-1.pdf
+- https://drugsdata.org/faq
+- https://poisoncenters.org/national-poison-data-system
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC7483106
+- https://www.cdc.gov/nssp/php/about/
+- https://nida.nih.gov/related-topics/trends-statistics/national-drug-early-warning-system-ndews
+- https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html
+- https://www.hhs.gov/guidance/document/disclosures-public-health-activities
+- https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E/section-164.512
+- https://jmir.org/2024/1/e51397/PDF
 
 ## Non-Go prior art worth knowing
 
