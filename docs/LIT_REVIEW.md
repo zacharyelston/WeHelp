@@ -199,6 +199,137 @@ care. Verdicts are provisional until the work issues are specified.
 | SurveyJS (JSON form schema) | **reference**: a mature JSON schema for branching forms, with a declarative expression language |
 | Apple ResearchKit | **reference**: native iOS survey steps and navigation rules; may suit the kiosk walker |
 
+## Pill identification (post-V1, proposed provider tool)
+
+Requirement: an emergency department nurse asked for a way to photograph a
+pill and have it identified. Mostly these are patients' unlabelled home
+medications; sometimes pills found on overdose patients, or loose pills. A
+ranked shortlist that the nurse confirms is acceptable; a single answer is
+not required. The proposal is a first entry in a new "Tools" section of the
+provider view.
+
+Reviewed December 2026 from web research. No issues exist yet, and verdicts
+are provisional until they are specified. Items marked *unverified* were not
+checked at the source and must be confirmed before the matching issue becomes
+`agent-ready`. **evaluate** here means "test before deciding".
+
+Reference data (what a pill looks like):
+
+| Candidate | Verdict |
+|---|---|
+| **DailyMed SPL bulk downloads** (NLM) | **adopt**: the only current public source found for imprint, color, shape, size and score. Full sets plus daily, weekly and monthly update zips. Human Rx is about 17 GB and OTC about 33 GB, so parsing belongs in a central build, not on the Back Office. US government work; NLM asks for attribution. DailyMed-specific reuse terms *unverified* |
+| DailyMed v2 web API | **skip** for search: no query by imprint, color or shape. Useful for fetching one label by SET ID |
+| NLM Pillbox final dataset | **reference**: retired January 2021; NLM states it should not be used for identification. Its schema (`SPLIMPRINT`, `SPLCOLOR`, `SPLSHAPE`) is the model for ours |
+| Pillbox source scripts (HHS, GitHub) | **reference**: Python scripts that turn SPL files into a pill-focused view. Read before writing a parser. Activity and license *unverified* |
+| RxNorm `getNDCProperties` | **reference**: returns imprint and color for a known NDC; a cross-check on parsed data, not a search |
+| openFDA NDC endpoint | **evaluate**: no appearance fields at top level; a possible source for DEA schedule and marketing status if SPL parsing does not give them cleanly |
+| NLM RxImage API | **dead**: shut down December 2021 |
+| Commercial identifiers (Drugs.com and similar) | **skip**: licensing terms unknown; would add an outside dependency to a clinical path |
+
+Images (for evaluation and, later, a model):
+
+| Candidate | Verdict |
+|---|---|
+| Labeler-submitted SPLIMAGE files in DailyMed zips | **evaluate**: the spec defines 1024x768 JPEGs shipped beside the label XML. Coverage across labels is *unverified*; measure it in the first data probe |
+| NLM C3PI image set | **adopt for evaluation only**: about 4,000 reference and 133,000 consumer-grade images per the catalog; frozen since 2018; ODbL. Counts differ between sources |
+| ePillID benchmark | **reference**: 13k images, 4,902 pill types, mostly one image per class. The standard low-shot benchmark |
+| MEDISEG (2026) | **reference**: 32 pill types, multi-pill scenes. Relevant to detecting several pills in one photo, not to identification at scale |
+
+Reading the imprint from a photo:
+
+| Candidate | Verdict |
+|---|---|
+| Apple Vision on-device text recognition | **evaluate**: keeps photos on the phone, but no published measurement on pill imprints was found. Test on real debossed tablets before specifying a photo step |
+| Specialised imprint pipelines (e.g. GO-PILL 2025, YOLO + text-spotting) | **reference**: the literature reports that conventional OCR degrades on engraved, curved or low-contrast imprints; these add straightening and contrast enhancement |
+| General multimodal models | **evaluate later**: one small study reported 88% on high-quality photos, with errors dominated by misread imprints. Sending images to an outside service needs a policy decision even when no patient is in frame |
+| `pill-id` (PyPI) | **evaluate**: open-source identifier combining vision models with an embedded database and an imprint search. Activity, license and data source *unverified* |
+
+Search:
+
+| Candidate | Verdict |
+|---|---|
+| Postgres `pg_trgm` | **adopt**: trigram similarity on a normalised imprint column covers partial and misread imprints with no new infrastructure. It is a Postgres contrib extension the migrations do not enable yet (they enable `citext` and `pgcrypto`) |
+| Dedicated search engine | **skip**: new infrastructure beyond what ARCHITECTURE.md lists, and unnecessary at this data size |
+
+What the evidence says about accuracy (figures as reported by the sources
+below; none reproduced here):
+
+- Research benchmarks: about 94% top-5 on the NIH challenge data.
+- Consumer photos: 78% top-1 (a 2023 system); 51% top-1 and 78% top-5 at
+  best in a smartphone study.
+- Clinical datasets: 21% to 90% depending on dataset and platform (JMIR
+  Medical Informatics, 2026).
+- Published accuracy evaluations of pill identification apps are close to
+  absent (systematic review).
+
+Design consequence: return a ranked shortlist, show the imprint as read, let
+the nurse correct it, and decline when confidence is low.
+
+Regulatory and safety context:
+
+- **21 CFR 206** requires a code imprint on solid oral drug products; the
+  imprint with size and shape must identify the product. Dietary supplements
+  appear to fall outside it (*unverified*), so unmarked pills are expected.
+- **FDA clinical decision support guidance (January 2026)** excludes software
+  that analyses medical images from the non-device category. Whether a pill
+  photo is a "medical image" was not addressed in the sources found. This
+  needs a regulatory opinion before clinical use.
+- **Counterfeits:** appearance identifies what a pill imitates, not its
+  contents. CDC reports about 115 million counterfeit pills seized in 2023,
+  most imitating M-30 oxycodone.
+
+Later phase, public health sharing:
+
+| Candidate | Verdict |
+|---|---|
+| Massachusetts Drug Supply Data Stream | **reference**: drug-checking results reviewed with the state health department |
+| Washington (ADAI) drug checking data | **reference**: public reporting of pills sold as M30 |
+| DEA counterfeit pill imprint reports | **reference**: counterfeit rates by imprint from seizures |
+| NDEWS, DrugsData, StreetCheck | **not yet reviewed**: the search returned nothing usable |
+
+No system linking emergency department pill sightings to these was found.
+
+Open questions against the current design (to settle in spec review):
+
+- The index tables would hold public reference data that is the same for
+  every practice. ARCHITECTURE.md invariant 4 and CONTRIBUTING.md require
+  `tenant_id` on every table, so this needs either the column or a written
+  exception.
+- The Back Office opens outbound connections only to its Relay and the
+  Registry. How a centrally built index file reaches it is not designed.
+- The V1 practice is a naturopath office, and the provider view is reached
+  by a device paired to a practice. An emergency department is a different
+  deployment; who runs the Back Office for it is undecided.
+
+Sources:
+
+- https://www.nlm.nih.gov/pubs/techbull/ja20/ja20_pillbox_discontinue.html
+- https://www.nlm.nih.gov/pubs/techbull/so21/so21_rximage_api.html
+- https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-drug-labels.cfm
+- https://dailymed.nlm.nih.gov/dailymed/app-support-web-services.cfm
+- https://dailymed.nlm.nih.gov/dailymed/splimage-guidelines.cfm
+- https://www.nlm.nih.gov/web_policies.html
+- https://github.com/HHS/pillbox_docs/wiki/Pillbox-API-documentation
+- https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getNDCProperties.html
+- https://open.fda.gov/apis/drug/ndc/searchable-fields/
+- https://catalog.data.gov/dataset/computational-photography-project-for-pill-identification-c3pi
+- https://arxiv.org/pdf/2005.14288
+- https://arxiv.org/abs/2603.10825
+- https://pypi.org/project/pill-id/
+- https://www.mdpi.com/2227-7390/14/2/356
+- https://link.springer.com/10.1038/s41746-019-0086-0
+- https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9883737/
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC8367115
+- https://medinform.jmir.org/2026/1/e79160/PDF
+- https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11391868/
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC7861418
+- https://www.ecfr.gov/current/title-21/chapter-I/subchapter-C/part-206/section-206.10
+- https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software
+- https://www.cdc.gov/mmwr/volumes/73/wr/mm7329a2.htm
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC9531987
+- https://adai.uw.edu/wadata/drugchecking/index.html
+- https://www.dea.gov/counterfeit-pills
+
 ## Non-Go prior art worth knowing
 
 OpenEMR (PHP), GNU Health (Python), HAPI FHIR (Java), Medplum (TS) — all

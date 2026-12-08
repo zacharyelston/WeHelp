@@ -24,6 +24,11 @@ All notable changes to WeHelp are documented here. Format follows
 - **Denser tables and cards,** so more fits on screen.
 
 ### Added
+- Lit review for pill identification, a proposed provider tool (post-V1):
+  reference data (DailyMed labels), image sets, reading imprints from
+  photos, search, reported accuracy, and the regulatory and counterfeit
+  context. Documentation only; items not checked at the source are marked
+  unverified, and no issues are filed yet (`docs/LIT_REVIEW.md`).
 - Pictures in forms on the iPhone (#198). A display item's image loads
   through the pinned connection from the form version's assets. It's checked
   as PNG or JPEG, scaled down if large and kept in memory only. VoiceOver
