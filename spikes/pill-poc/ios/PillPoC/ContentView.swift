@@ -10,6 +10,7 @@ struct ContentView: View {
     /// A photo from the library, for testing without a camera (the simulator
     /// has none). Held in memory and never saved by this app.
     @State private var photoItem: PhotosPickerItem?
+    @State private var showingSaved = false
 
     var body: some View {
         ZStack {
@@ -37,6 +38,12 @@ struct ContentView: View {
                 }
                 photoItem = nil
             }
+        }
+        .sheet(item: $model.draft, onDismiss: { model.resume() }) { draft in
+            CaptureSheet(model: model, draft: draft)
+        }
+        .sheet(isPresented: $showingSaved) {
+            CapturesList(store: model.store)
         }
     }
 
@@ -114,7 +121,12 @@ struct ContentView: View {
                     }
                 } label: { chip(model.shape.isEmpty ? "Shape" : model.shape.capitalized, icon: "pills") }
 
-                Spacer()
+                Spacer(minLength: 0)
+
+                Button { showingSaved = true } label: {
+                    chip(model.store.records.isEmpty ? nil : "\(model.store.records.count)", icon: "list.bullet")
+                }
+                .accessibilityLabel("Saved pills, \(model.store.records.count)")
 
                 PhotosPicker(selection: $photoItem, matching: .images) { chip(nil, icon: "photo") }
                     .accessibilityLabel("Choose a photo")
@@ -125,12 +137,6 @@ struct ContentView: View {
                     .foregroundStyle(.white)
                     .padding(8)
                     .background(.red.opacity(0.8), in: RoundedRectangle(cornerRadius: 8))
-            } else if model.still == nil && model.frameSize != .zero {
-                Text("Fill the square with the pill. Light it from the side for a stamped imprint.")
-                    .font(.footnote)
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .shadow(radius: 2)
             }
         }
         .padding(.horizontal)
@@ -140,8 +146,9 @@ struct ContentView: View {
     private func chip(_ title: String?, icon: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-            if let title { Text(title) }
+            if let title { Text(title).lineLimit(1) }
         }
+        .fixedSize()
         .font(.subheadline.weight(.medium))
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -150,25 +157,33 @@ struct ContentView: View {
 
     private var bottomPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                if let reading = model.reading {
-                    Text("Reads").font(.subheadline).foregroundStyle(.secondary)
-                    Text(reading).font(.system(.title2, design: .monospaced).bold())
-                } else {
-                    Text(model.index == nil ? "Loading the index…" : "Looking for an imprint…")
-                        .font(.subheadline).foregroundStyle(.secondary)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let reading = model.reading {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Reads").font(.subheadline).foregroundStyle(.secondary)
+                            Text(reading).font(.system(.title2, design: .monospaced).bold())
+                        }
+                    } else {
+                        Text(model.index == nil ? "Loading the index…" : "Looking for an imprint…")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        Text("Fill the square with the pill. Light a stamped imprint from the side.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 if model.cameraError == nil {
                     Button {
-                        Task { @MainActor in await model.togglePause() }
+                        Task { @MainActor in await model.capture() }
                     } label: {
-                        Image(systemName: model.paused ? "play.fill" : "pause.fill")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                            .background(.thinMaterial, in: Circle())
+                        ZStack {
+                            Circle().fill(.white).frame(width: 56, height: 56)
+                            Circle().stroke(.black.opacity(0.4), lineWidth: 2).frame(width: 48, height: 48)
+                            if model.capturing { ProgressView().tint(.black) }
+                        }
                     }
-                    .accessibilityLabel(model.paused ? "Back to the camera" : "Freeze")
+                    .disabled(model.capturing || model.index == nil)
+                    .accessibilityLabel("Take a photo and add a note")
                 }
             }
 

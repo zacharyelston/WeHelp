@@ -192,8 +192,13 @@ same 2026-12-07 RxNorm release:
   white oval printed `L484`, boxed the text in the right place, and gave
   the same shortlist. That shows the screen works, not that Vision reads
   real pills.
-- **Not yet checked:** the live camera, Vision on real pills, `pillread`
-  on C3PI photos, and timing on a real iPhone (#287).
+- **First real pill (iPhone 17e):** a 200 mg ibuprofen tablet, orange and
+  round, under room light. Live reading gave `29`; with no colour or shape
+  set, ibuprofen was sixth. One pill is not a result, but it is the case
+  the shortlist exists for, and it led to the photo-and-note step below.
+- **Not yet checked:** Vision on a set of real pills (the notes below
+  will record it), `pillread` on C3PI photos, and timing on a real iPhone
+  (#287).
 
 How the app uses Vision (changed 2026-12-08 from a typed form to a
 camera screen with the readings drawn over it):
@@ -212,9 +217,25 @@ camera screen with the readings drawn over it):
   tried joined, for imprints on two lines.
 - Frames flicker, so the panel shows the reading at least two of the last
   six frames agree on, and its shortlist. Colour and shape menus narrow
-  it; size is not asked. A pause button freezes the frame to read the
-  shortlist. The person still confirms against the pill.
-- Frames are held in memory and not saved. Nothing leaves the phone.
+  it; size is not asked. The person still confirms against the pill.
+- Live frames are held in memory and not saved. Nothing leaves the phone.
+
+Recording tests (added 2026-12-08, for the 20 real pills #287 asks for):
+
+- The round button takes a full-resolution photo (the largest the camera
+  format allows, not the 1080p live frames) and reads the dashed square of
+  it with the slower `pillread` method, high-contrast copy included.
+- A sheet shows what Vision read, colour and shape pickers, and a top-ten
+  shortlist (the live panel shows five). The person taps the right drug or
+  "Not in the list" and writes a note: what the pill is, the light,
+  anything odd.
+- Saved on the phone only, in the app's Documents folder, one folder per
+  test with `photo.jpg` and `record.json` (readings and scores, shortlist
+  with DailyMed set IDs, the place of the right drug, the note, the index
+  file). Visible in the Files app and Finder for copying to a Mac. The list
+  in the app tallies first place, top five, and not in the list.
+- These are test photos of the tester's own pills, not patient data; the
+  sheet says not to photograph a patient's medicine.
 
 Whether Vision reads real imprints at all is still the open question
 (#278). This app is the tool for answering it.

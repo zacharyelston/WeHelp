@@ -32,8 +32,10 @@ All notable changes to WeHelp are documented here. Format follows
   the same answers as the Python one (411 of 411 queries) from a 2.5 MB
   in-memory index, and an iPhone app reads imprints live with Apple Vision,
   drawing each reading over the camera picture with its shortlist (no
-  typing). It runs in the simulator on a photo; it has not been run on a
-  phone (#287). NLM's C3PI image set is measured as a test source: 43,544
+  typing). A photo button records a test on the phone: the photo, what was
+  read, the shortlist, which drug it really was and a note, for scoring
+  Vision on real pills (#287). First phone run: a 200 mg ibuprofen was read
+  as `29` and came sixth. NLM's C3PI image set is measured as a test source: 43,544
   consumer-grade photos with true imprints, covering 10% of today's pill
   appearances.
   Not tested on photos or physical pills (`spikes/pill-poc/`,

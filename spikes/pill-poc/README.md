@@ -65,13 +65,24 @@ camera screen with no typing: hold the pill in the dashed square, and each
 piece of text Vision reads is boxed and labelled over the picture (green
 when it matches a real imprint, yellow when not). The panel at the bottom
 shows the reading most recent frames agree on and its shortlist. Colour and
-shape menus narrow it; the pause button freezes the frame. The simulator
-has no camera; the photo button reads a picture from the library the same
-way.
+shape menus narrow it.
 
-**Not yet run on a phone.** In the simulator, a synthetic photo of a white
-oval printed `L484` was read and boxed correctly, with acetaminophen 500 mg
-first. The live camera path has not run.
+To record a test, press the round button. The app takes a full-resolution
+photo, reads it more thoroughly, and opens a sheet with what Vision read
+and a top-ten shortlist. Tap the right drug (or "Not in the list"), add a
+note, and save. Each test is a folder on the phone, `captures/<time>/`,
+holding `photo.jpg` and `record.json`: the readings, the shortlist, the
+place of the right drug and the note. The list button shows them with a
+tally. The folder is in the Files app (On My iPhone, Pill PoC) and in
+Finder when the phone is connected, to copy to a Mac. Do not photograph a
+patient's medicine, and keep the photos out of the repository.
+
+The simulator has no camera; the photo button reads a picture from the
+library the same way.
+
+**First run on a phone (iPhone 17e, 2026-12-08):** a 200 mg ibuprofen
+tablet, orange and round, was read as `29` with no colour or shape set,
+and ibuprofen came sixth. That run is why the photo and note step exists.
 
 ## 3. Score Apple Vision on labelled photos (Mac)
 

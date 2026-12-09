@@ -41,6 +41,10 @@ final class ReaderModel {
     /// A frozen frame or a chosen photo; nil while the camera is live.
     private(set) var still: UIImage?
     private(set) var paused = false
+    private(set) var capturing = false
+    /// A photo waiting for its note; the note sheet is open while this is set.
+    var draft: CaptureDraft?
+    let store = CaptureStore()
 
     let camera = Camera()
     private var history: [String] = []   // best matching reading per recent frame, "" for none
@@ -71,34 +75,64 @@ final class ReaderModel {
         }
     }
 
-    /// Freeze the screen on the last frame read, or go back to live.
+    /// Takes a full-resolution photo, reads it, and opens the note sheet.
     @MainActor
-    func togglePause() async {
-        if paused {
-            paused = false
-            still = nil
-            history = []
-            camera.setPaused(false)
-        } else {
-            paused = true
-            camera.setPaused(true)
-            still = await camera.snapshot()
-        }
+    func capture() async {
+        guard !capturing else { return }
+        capturing = true
+        defer { capturing = false }
+        paused = true
+        camera.setPaused(true)
+        guard let photo = await camera.capturePhoto() else { resume(); return }
+        await read(photo: photo)
     }
 
-    /// Reads a chosen photo the same way as a camera frame (the simulator has no camera).
+    /// Reads a photo (taken, or chosen from the library: the simulator has no
+    /// camera), shows the readings over it, and opens the note sheet. A photo
+    /// gets the slower reading `pillread` uses: a grey high-contrast copy too.
     @MainActor
     func read(photo: UIImage) async {
         paused = true
         camera.setPaused(true)
-        still = photo
         history = []
-        let size = photo.size
-        let lines: [TextLine] = await Task.detached(priority: .userInitiated) {
-            guard let cg = photo.cgImage else { return [] }
-            return ImprintReading.lines(in: cg, orientation: CGImagePropertyOrientation(photo.imageOrientation))
+        guard let upright = photo.upright() else { resume(); return }
+        still = UIImage(cgImage: upright)
+        let size = CGSize(width: upright.width, height: upright.height)
+        let guide = guideRect(for: size)
+        let (lines, readings): ([TextLine], [String]) = await Task.detached(priority: .userInitiated) {
+            let crop = CGRect(x: guide.minX * size.width, y: guide.minY * size.height,
+                              width: guide.width * size.width, height: guide.height * size.height).integral
+            let inGuide = upright.cropping(to: crop) ?? upright
+            return (ImprintReading.lines(in: upright), ImprintReading.readings(in: inGuide))
         }.value
         handle(lines, frame: size, steady: false)
+        var seenTexts = Set<String>()
+        let all = (seen.map(\.text) + readings).filter { $0.count >= 2 && seenTexts.insert($0).inserted }
+        draft = CaptureDraft(photo: UIImage(cgImage: upright), readings: all, color: color, shape: shape)
+    }
+
+    /// Back to the live camera.
+    @MainActor
+    func resume() {
+        paused = false
+        still = nil
+        history = []
+        seen = []
+        draft = nil
+        setReading(nil)
+        if cameraError == nil { camera.setPaused(false) }
+    }
+
+    /// Readings with how well each matches a real imprint, best first.
+    func ranked(_ readings: [String], color: String, shape: String) -> [ScoredRead] {
+        readings.map { ScoredRead(text: $0, score: score($0, color: color, shape: shape)) }
+            .sorted { $0.score > $1.score }
+    }
+
+    /// A longer shortlist than the live panel's, so a right answer in sixth
+    /// place can still be picked.
+    func shortlist(for reading: String, color: String, shape: String) -> SearchResult? {
+        index?.search(imprint: reading, color: color, shape: shape, limit: 10)
     }
 
     @MainActor
@@ -106,11 +140,7 @@ final class ReaderModel {
         guard index != nil else { return }
         if frame != frameSize {
             frameSize = frame
-            // A square, 60% of the frame's narrower side, centred a little above
-            // the middle so the shortlist panel does not cover it.
-            let side = min(frame.width, frame.height) * 0.6
-            let w = side / frame.width, h = side / frame.height
-            guide = CGRect(x: (1 - w) / 2, y: max(0, 0.36 - h / 2), width: w, height: h)
+            guide = guideRect(for: frame)
         }
         let inGuide = lines.filter { guide.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
 
@@ -153,22 +183,48 @@ final class ReaderModel {
     }
 
     private func score(_ text: String) -> Double {
+        score(text, color: color, shape: shape)
+    }
+
+    private func score(_ text: String, color: String, shape: String) -> Double {
         index?.search(imprint: text, color: color, shape: shape, limit: 1).candidates.first?.score ?? 0
+    }
+
+    /// A square, 60% of the frame's narrower side, centred a little above the
+    /// middle so the shortlist panel does not cover it. Normalised, top-left.
+    private func guideRect(for frame: CGSize) -> CGRect {
+        let side = min(frame.width, frame.height) * 0.6
+        let w = side / frame.width, h = side / frame.height
+        return CGRect(x: (1 - w) / 2, y: max(0, 0.36 - h / 2), width: w, height: h)
     }
 }
 
-private extension CGImagePropertyOrientation {
-    init(_ orientation: UIImage.Orientation) {
-        switch orientation {
-        case .up: self = .up
-        case .down: self = .down
-        case .left: self = .left
-        case .right: self = .right
-        case .upMirrored: self = .upMirrored
-        case .downMirrored: self = .downMirrored
-        case .leftMirrored: self = .leftMirrored
-        case .rightMirrored: self = .rightMirrored
-        @unknown default: self = .up
-        }
+/// A reading with how well it matches a real imprint, 0...1.
+struct ScoredRead: Identifiable {
+    let text: String
+    let score: Double
+    var id: String { text }
+}
+
+/// A photo waiting for the person's note.
+struct CaptureDraft: Identifiable {
+    let id = UUID()
+    let date = Date()
+    let photo: UIImage
+    let readings: [String]
+    var color: String
+    var shape: String
+}
+
+extension UIImage {
+    /// The picture drawn upright, so pixel positions match what is on screen
+    /// and Vision needs no orientation.
+    func upright() -> CGImage? {
+        if imageOrientation == .up, let cg = cgImage { return cg }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: size.width * scale, height: size.height * scale), format: format)
+            .image { _ in draw(in: CGRect(origin: .zero, size: CGSize(width: size.width * scale, height: size.height * scale))) }
+            .cgImage
     }
 }

@@ -5,17 +5,19 @@ import UIKit
 
 /// The back camera, for reading imprints live. Frames are delivered upright
 /// (portrait) on a background queue, a few per second, and never saved.
+/// `capturePhoto` takes a full-resolution still when the person asks.
 /// Its mutable state is touched only on `queue`, hence the unchecked Sendable.
-final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
     let session = AVCaptureSession()
     /// Called on the camera queue with an upright frame.
     var onFrame: ((CVPixelBuffer) -> Void)?
 
     private let queue = DispatchQueue(label: "pillpoc.camera")
+    private let photoOutput = AVCapturePhotoOutput()
+    private var photoDone: CheckedContinuation<UIImage?, Never>?
     private var configured = false
     private var paused = false
     private var lastRun = Date.distantPast
-    private var lastBuffer: CVPixelBuffer?
     private let minInterval: TimeInterval = 0.25
 
     /// Nil when it started; otherwise why not.
@@ -37,15 +39,26 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unc
         queue.async { self.paused = value }
     }
 
-    /// The last frame that was read, as a picture, to freeze the screen on.
-    func snapshot() async -> UIImage? {
+
+    /// A full-resolution still, upright. Nil if the camera is not running.
+    func capturePhoto() async -> UIImage? {
         await withCheckedContinuation { done in
             queue.async {
-                guard let buffer = self.lastBuffer else { return done.resume(returning: nil) }
-                let ci = CIImage(cvPixelBuffer: buffer)
-                let cg = CIContext().createCGImage(ci, from: ci.extent)
-                done.resume(returning: cg.map { UIImage(cgImage: $0) })
+                guard self.configured, self.photoDone == nil else { return done.resume(returning: nil) }
+                self.photoDone = done
+                let settings = AVCapturePhotoSettings()
+                settings.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
+                settings.photoQualityPrioritization = .quality
+                self.photoOutput.capturePhoto(with: settings, delegate: self)
             }
+        }
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        let image = photo.fileDataRepresentation().flatMap(UIImage.init(data:))
+        queue.async {
+            self.photoDone?.resume(returning: image)
+            self.photoDone = nil
         }
     }
 
@@ -77,6 +90,19 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unc
         if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
             connection.videoRotationAngle = 90
         }
+
+        // Stills at the largest size this format allows, not the 1080p of the
+        // live frames: an imprint is a small part of the picture.
+        if session.canAddOutput(photoOutput) {
+            session.addOutput(photoOutput)
+            if let largest = device.activeFormat.supportedMaxPhotoDimensions.max(by: { $0.width * $0.height < $1.width * $1.height }) {
+                photoOutput.maxPhotoDimensions = largest
+            }
+            photoOutput.maxPhotoQualityPrioritization = .quality
+            if let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
+                connection.videoRotationAngle = 90
+            }
+        }
         session.commitConfiguration()
 
         if (try? device.lockForConfiguration()) != nil {
@@ -92,7 +118,6 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unc
         guard !paused, Date().timeIntervalSince(lastRun) >= minInterval,
               let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         lastRun = Date()
-        lastBuffer = buffer
         onFrame?(buffer)
     }
 }
