@@ -43,6 +43,13 @@ final class ReaderModel {
     private(set) var still: UIImage?
     private(set) var paused = false
     private(set) var capturing = false
+    /// Recording frames for a relief picture (the record button).
+    private(set) var recording = false
+    private(set) var recordedFrames = 0
+    /// While frames are combined, 0...1; nil otherwise.
+    private(set) var combining: Double?
+    static let maxRecordSeconds = 9.0
+    private let recorder = FrameRecorder()
     /// A photo waiting for its note; the note sheet is open while this is set.
     var draft: CaptureDraft?
     let store = CaptureStore()
@@ -71,6 +78,15 @@ final class ReaderModel {
                     self.modelGate.finish()
                     await MainActor.run { if let text { self.modelReading = (text, Date()) } }
                 }
+            }
+        }
+        camera.onRecordFrame = { [weak self] buffer in
+            // On the camera queue: copy the band round the guide square, grey.
+            guard let self else { return }
+            let size = CGSize(width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer))
+            if let frame = LightStack.greyCrop(buffer, rect: Self.recordBand(for: size)) {
+                let n = self.recorder.append(frame, size: size)
+                Task { @MainActor in self.recordedFrames = n }
             }
         }
         Task { @MainActor in
@@ -153,6 +169,86 @@ final class ReaderModel {
             }
         }
         return out
+    }
+
+    /// Starts or stops recording. Recording stops by itself after
+    /// `maxRecordSeconds`. Keep the phone and the light still and turn the
+    /// stage (or keep the pill still and move the light).
+    @MainActor
+    func toggleRecording() async {
+        if recording { await stopRecording(); return }
+        guard !capturing, combining == nil else { return }
+        recorder.reset()
+        recordedFrames = 0
+        seen = []
+        setReading(nil)
+        recording = true
+        await camera.setRecording(true)
+        let started = Date()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.maxRecordSeconds))
+            if recording, Date().timeIntervalSince(started) >= Self.maxRecordSeconds - 0.1 { await stopRecording() }
+        }
+    }
+
+    @MainActor
+    private func stopRecording() async {
+        guard recording else { return }
+        recording = false
+        await camera.setRecording(false)
+        paused = true
+        camera.setPaused(true)
+        let (frames, size) = recorder.take()
+        guard frames.count >= 8 else {
+            resume()
+            return
+        }
+        combining = 0
+        let progress: @Sendable (Double) -> Void = { [weak self] value in
+            Task { @MainActor in self?.combining = value }
+        }
+        let result = await Task.detached(priority: .userInitiated) { LightStack.combine(frames, progress: progress) }.value
+        combining = nil
+        guard let result else { resume(); return }
+
+        // The guide square within the band, for reading and for the record.
+        let band = Self.recordBand(for: size)
+        let g = Self.guideRect(for: size)
+        let square = CGRect(x: g.minX * size.width, y: g.minY * size.height - band.minY,
+                            width: g.width * size.width, height: g.height * size.height).integral
+        let relief = result.relief.cropping(to: square) ?? result.relief
+        let mean = result.mean.cropping(to: square) ?? result.mean
+        still = UIImage(cgImage: relief)
+        let readings = await Task.detached(priority: .userInitiated) {
+            ImprintReading.readings(in: relief) + ImprintReading.readings(in: Self.inverted(relief) ?? relief)
+        }.value
+        var model: [String] = []
+        for image in [relief, mean] {
+            if let text = await ModelReader.read(image), !model.contains(text) { model.append(text) }
+        }
+        var seenTexts = Set<String>()
+        let all = readings.filter { $0.count >= 2 && seenTexts.insert($0).inserted }
+        if let best = (model + all).max(by: { score($0) < score($1) }), score(best) >= PillIndex.confidentScore {
+            setReading(best)
+        }
+        draft = CaptureDraft(photo: UIImage(cgImage: relief), readings: all, model: model,
+                             frames: result.used, extras: ["mean.jpg": UIImage(cgImage: mean)], color: color, shape: shape)
+    }
+
+    /// The rows of a frame kept while recording: the full width, from a bit
+    /// above the guide square to a bit below. Lining frames up needs the
+    /// paper round the pill; the square alone was too little (pillstack).
+    static func recordBand(for frame: CGSize) -> CGRect {
+        let g = guideRect(for: frame)
+        let margin = 0.08 * frame.height
+        let top = max(0, g.minY * frame.height - margin)
+        let bottom = min(frame.height, g.maxY * frame.height + margin)
+        return CGRect(x: 0, y: top, width: frame.width, height: bottom - top).integral
+    }
+
+    private static func inverted(_ image: CGImage) -> CGImage? {
+        let ci = CIImage(cgImage: image).applyingFilter("CIColorInvert")
+        return ciContext.createCGImage(ci, from: ci.extent)
     }
 
     /// Back to the live camera.
@@ -292,6 +388,30 @@ final class ReaderModel {
     }
 }
 
+/// Frames copied while recording, from the camera queue. Capped at ten a
+/// second for `maxRecordSeconds`; about 1 MB each.
+final class FrameRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var frames: [CGImage] = []
+    private var size: CGSize = .zero     // the camera frame the crops came from
+
+    func append(_ frame: CGImage, size: CGSize) -> Int {
+        lock.lock(); defer { lock.unlock() }
+        if frames.count < 100 { frames.append(frame) }
+        self.size = size
+        return frames.count
+    }
+
+    func take() -> ([CGImage], CGSize) {
+        lock.lock(); defer { lock.unlock() }
+        let out = (frames, size)
+        frames = []
+        return out
+    }
+
+    func reset() { _ = take() }
+}
+
 /// Lets one model request run at a time, at most once per interval.
 /// Called from the camera queue and from tasks, hence the lock.
 final class ModelGate: @unchecked Sendable {
@@ -327,6 +447,8 @@ struct CaptureDraft: Identifiable {
     let readings: [String]       // from the photo
     var live: [String] = []      // seen live in the seconds before it, best first
     var model: [String] = []     // read from the photo by the on-device model
+    var frames: Int? = nil       // a recording: frames combined into `photo`
+    var extras: [String: UIImage] = [:]   // saved beside the photo
     var color: String
     var shape: String
 }

@@ -9,6 +9,8 @@ import PackageDescription
 //   PillSearchCLI: a folder named pillsearch clashes with PillSearch on a
 //   case-insensitive Mac disk.
 // - pillread: scores Vision on labelled photos (macOS only).
+// - pillstack: combines frames under moving light into a relief picture,
+//   as the app's record button does (macOS only).
 let package = Package(
     name: "PillSearch",
     platforms: [.iOS(.v17), .macOS(.v13)],
@@ -17,12 +19,14 @@ let package = Package(
         .library(name: "PillVision", targets: ["PillVision"]),
         .executable(name: "pillsearch", targets: ["PillSearchCLI"]),
         .executable(name: "pillread", targets: ["pillread"]),
+        .executable(name: "pillstack", targets: ["pillstack"]),
     ],
     targets: [
         .target(name: "PillSearch"),
         .target(name: "PillVision", dependencies: ["PillSearch"]),
         .executableTarget(name: "PillSearchCLI", dependencies: ["PillSearch"]),
         .executableTarget(name: "pillread", dependencies: ["PillSearch", "PillVision"]),
+        .executableTarget(name: "pillstack", dependencies: ["PillVision"]),
         .testTarget(name: "PillSearchTests", dependencies: ["PillSearch"]),
     ]
 )

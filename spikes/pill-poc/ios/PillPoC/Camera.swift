@@ -11,12 +11,17 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     let session = AVCaptureSession()
     /// Called on the camera queue with an upright frame.
     var onFrame: ((CVPixelBuffer) -> Void)?
+    /// While recording, called on the camera queue instead of `onFrame`, up
+    /// to ten frames a second.
+    var onRecordFrame: ((CVPixelBuffer) -> Void)?
 
     private let queue = DispatchQueue(label: "pillpoc.camera")
     private let photoOutput = AVCapturePhotoOutput()
     private var photoDone: CheckedContinuation<UIImage?, Never>?
     private var configured = false
     private var paused = false
+    private var recording = false
+    private var lastRecord = Date.distantPast
     private var lastRun = Date.distantPast
     private var lastBuffer: CVPixelBuffer?   // the last frame read, for when a still fails
     private let minInterval: TimeInterval = 0.25
@@ -38,6 +43,17 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
 
     func setPaused(_ value: Bool) {
         queue.async { self.paused = value }
+    }
+
+    /// Returns once the camera queue has switched, so no frame is lost or late.
+    func setRecording(_ value: Bool) async {
+        await withCheckedContinuation { done in
+            queue.async {
+                self.recording = value
+                self.lastRecord = .distantPast
+                done.resume()
+            }
+        }
     }
 
 
@@ -141,6 +157,13 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if recording {
+            guard Date().timeIntervalSince(lastRecord) >= 0.1,
+                  let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            lastRecord = Date()
+            onRecordFrame?(buffer)
+            return
+        }
         guard !paused, Date().timeIntervalSince(lastRun) >= minInterval,
               let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         lastRun = Date()

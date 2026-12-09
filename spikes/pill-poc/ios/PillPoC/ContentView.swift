@@ -164,7 +164,15 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let reading = model.reading {
+                    if model.recording {
+                        Text("Recording · \(model.recordedFrames) frames")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(.red)
+                        Text("Keep the phone and light still; turn the stage slowly. Tap stop, or it stops after \(Int(ReaderModel.maxRecordSeconds)) s.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if let progress = model.combining {
+                        Text("Lining up and combining frames…").font(.subheadline).foregroundStyle(.secondary)
+                        ProgressView(value: progress)
+                    } else if let reading = model.reading {
                         HStack(alignment: .firstTextBaseline) {
                             Text("Reads").font(.subheadline).foregroundStyle(.secondary)
                             Text(reading).font(.system(.title2, design: .monospaced).bold())
@@ -179,6 +187,23 @@ struct ContentView: View {
                 Spacer()
                 if model.cameraError == nil {
                     Button {
+                        Task { @MainActor in await model.toggleRecording() }
+                    } label: {
+                        ZStack {
+                            Circle().fill(.white.opacity(0.9)).frame(width: 56, height: 56)
+                            if model.recording {
+                                RoundedRectangle(cornerRadius: 4).fill(.red).frame(width: 22, height: 22)
+                            } else if model.combining != nil {
+                                ProgressView().tint(.black)
+                            } else {
+                                Circle().fill(.red).frame(width: 40, height: 40)
+                            }
+                        }
+                    }
+                    .disabled(model.capturing || model.combining != nil || model.index == nil)
+                    .accessibilityLabel(model.recording ? "Stop recording" : "Record while the stage turns")
+
+                    Button {
                         Task { @MainActor in await model.capture() }
                     } label: {
                         ZStack {
@@ -187,7 +212,7 @@ struct ContentView: View {
                             if model.capturing { ProgressView().tint(.black) }
                         }
                     }
-                    .disabled(model.capturing || model.index == nil)
+                    .disabled(model.capturing || model.recording || model.combining != nil || model.index == nil)
                     .accessibilityLabel("Take a photo and add a note")
                 }
             }

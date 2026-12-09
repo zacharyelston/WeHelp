@@ -21,6 +21,9 @@ struct CaptureRecord: Codable, Identifiable {
     var note: String
     var index: String            // RxNorm file the index was built from
     var photo = "photo.jpg"
+    var kind: String? = nil      // "movie" for a recording combined into a relief picture; nil for a photo
+    var frames: Int? = nil       // movie: frames combined
+    var extras: [String]? = nil  // movie: other pictures saved beside photo.jpg (mean.jpg)
 }
 
 /// Saved tests, in the app's Documents folder: captures/<id>/photo.jpg and
@@ -47,11 +50,14 @@ final class CaptureStore {
         .sorted { $0.date > $1.date }
     }
 
-    func save(_ record: CaptureRecord, photo: UIImage) throws {
+    func save(_ record: CaptureRecord, photo: UIImage, extras: [String: UIImage] = [:]) throws {
         let folder = Self.root.appendingPathComponent(record.id, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         guard let jpeg = photo.jpegData(compressionQuality: 0.9) else { throw CocoaError(.fileWriteUnknown) }
         try jpeg.write(to: folder.appendingPathComponent(record.photo))
+        for (name, image) in extras {
+            try image.jpegData(compressionQuality: 0.9)?.write(to: folder.appendingPathComponent(name))
+        }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

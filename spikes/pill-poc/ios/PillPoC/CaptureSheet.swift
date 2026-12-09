@@ -110,7 +110,7 @@ struct CaptureSheet: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Note this pill")
+            .navigationTitle(draft.frames.map { "\($0) frames combined" } ?? "Note this pill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -161,10 +161,13 @@ struct CaptureSheet: View {
             chosenRank: rank,
             chosenGroup: rank == nil ? nil : chosen,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-            index: model.index?.source ?? ""
+            index: model.index?.source ?? "",
+            kind: draft.frames == nil ? nil : "movie",
+            frames: draft.frames,
+            extras: draft.extras.isEmpty ? nil : draft.extras.keys.sorted()
         )
         do {
-            try model.store.save(record, photo: draft.photo)
+            try model.store.save(record, photo: draft.photo, extras: draft.extras)
             dismiss()
         } catch {
             saveError = "Not saved: \(error.localizedDescription)"
