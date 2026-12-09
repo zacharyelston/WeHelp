@@ -108,6 +108,12 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
         if (try? device.lockForConfiguration()) != nil {
             if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
             if device.isAutoFocusRangeRestrictionSupported { device.autoFocusRangeRestriction = .near }
+            // Start at 2x the main (wide) camera so a pill fills more of the
+            // frame from a distance the camera can focus at. On a multi-camera
+            // phone, zoom 1 is the ultra-wide; the wide starts at the first
+            // switch-over factor.
+            let wide = device.virtualDeviceSwitchOverVideoZoomFactors.first.map { CGFloat(truncating: $0) } ?? 1
+            device.videoZoomFactor = min(wide * 2, device.activeFormat.videoMaxZoomFactor)
             device.unlockForConfiguration()
         }
         configured = true

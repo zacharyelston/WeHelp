@@ -196,6 +196,11 @@ same 2026-12-07 RxNorm release:
   round, under room light. Live reading gave `29`; with no colour or shape
   set, ibuprofen was sixth. One pill is not a result, but it is the case
   the shortlist exists for, and it led to the photo-and-note step below.
+  The imprint is `44` over `291`. Live, Vision read one line per frame
+  (`291`, or `44` misread as `1L`), never both, and the pill filled a
+  small part of the frame. Searched as `44291` (either order), ibuprofen
+  200 mg comes first even with colour set to red; RxNorm calls it brown.
+  Hence the pooling of pieces across frames and the 2x zoom below.
 - **Not yet checked:** Vision on a set of real pills (the notes below
   will record it), `pillread` on C3PI photos, and timing on a real iPhone
   (#287).
@@ -207,14 +212,18 @@ camera screen with the readings drawn over it):
   macro on its own is used where the phone has one, with focus kept near.
 - About four frames a second go to Vision: language correction off, no
   lighting flatten. (`pillread` and the older photo path also try a grey
-  high-contrast copy; the live path does not, to stay fast.)
+  high-contrast copy; the live path does not, to stay fast.) The camera
+  starts at 2x the main camera, so the pill fills more of the frame from a
+  distance it can focus at.
 - Only text whose centre is inside the dashed square counts, so labels and
   packaging around the pill are ignored. The square stands in for a pill
   detector.
 - Each piece of text is boxed and labelled over the picture with Vision's
   reading (of its top three) that best matches a real imprint: green when
   it clears the confidence threshold, yellow when not. Pieces are also
-  tried joined, for imprints on two lines.
+  tried joined, for imprints on two lines: pieces seen in the same frame,
+  and every pair of pieces seen in the last two seconds, since Vision often
+  reads one line per frame. On a tie the longer reading wins.
 - Frames flicker, so the panel shows the reading at least two of the last
   six frames agree on, and its shortlist. Colour and shape menus narrow
   it; size is not asked. The person still confirms against the pill.

@@ -22,11 +22,17 @@ struct ContentView: View {
             }
             .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                topBar
-                Spacer()
-                bottomPanel
+            // The controls over the camera stay within the screen at any
+            // text size: larger text sizes pushed them past both edges.
+            GeometryReader { geo in
+                VStack(spacing: 0) {
+                    topBar
+                    Spacer(minLength: 0)
+                    bottomPanel
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
             }
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
         .background(.black)
         .preferredColorScheme(.dark)
@@ -146,9 +152,8 @@ struct ContentView: View {
     private func chip(_ title: String?, icon: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-            if let title { Text(title).lineLimit(1) }
+            if let title { Text(title).lineLimit(1).minimumScaleFactor(0.7) }
         }
-        .fixedSize()
         .font(.subheadline.weight(.medium))
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

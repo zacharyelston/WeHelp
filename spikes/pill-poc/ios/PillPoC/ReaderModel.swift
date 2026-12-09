@@ -48,6 +48,7 @@ final class ReaderModel {
 
     let camera = Camera()
     private var history: [String] = []   // best matching reading per recent frame, "" for none
+    private var recentPieces: [(text: String, at: Date)] = []   // live readings from the last ~2 s
 
     init() {
         camera.onFrame = { [weak self] buffer in
@@ -95,6 +96,7 @@ final class ReaderModel {
         paused = true
         camera.setPaused(true)
         history = []
+        recentPieces = []
         guard let upright = photo.upright() else { resume(); return }
         still = UIImage(cgImage: upright)
         let size = CGSize(width: upright.width, height: upright.height)
@@ -117,6 +119,7 @@ final class ReaderModel {
         paused = false
         still = nil
         history = []
+        recentPieces = []
         seen = []
         draft = nil
         setReading(nil)
@@ -158,7 +161,28 @@ final class ReaderModel {
             let joined = ordered.map(\.text).joined()
             options.append((joined, score(joined)))
         }
-        let best = options.filter { $0.1 >= PillIndex.confidentScore }.max(by: { $0.1 < $1.1 })?.0 ?? ""
+        // Live, Vision often reads only one line of a two-line imprint per
+        // frame ("44" in one, "291" in the next). Pool the pieces seen in the
+        // last couple of seconds and try each pair joined as well.
+        if steady {
+            let now = Date()
+            for piece in seen where !recentPieces.contains(where: { $0.text == piece.text }) {
+                recentPieces.append((piece.text, now))
+            }
+            recentPieces = Array(recentPieces.filter { now.timeIntervalSince($0.at) < 2 }.suffix(6))
+            let texts = recentPieces.map(\.text)
+            for i in texts.indices {
+                for j in texts.indices where j > i {
+                    let a = texts[i], b = texts[j]
+                    guard !a.contains(b), !b.contains(a) else { continue }
+                    let joined = a + b
+                    if !options.contains(where: { $0.0 == joined }) { options.append((joined, score(joined))) }
+                }
+            }
+        }
+        // A tie goes to the longer reading: "44291" over "291" when both match.
+        let best = options.filter { $0.1 >= PillIndex.confidentScore }
+            .max(by: { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.count < $1.0.count })?.0 ?? ""
 
         // Live frames flicker; keep the reading most frames agree on.
         if steady {
