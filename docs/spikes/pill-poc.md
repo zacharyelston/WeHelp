@@ -160,6 +160,7 @@ Written 2026-12-09 to test the on-device idea.
 |---|---|---|
 | `swift/` `PillSearch` library | The same search in plain Swift, over an in-memory index loaded from a tab-separated file. No database and no dependencies | Built and tested on Linux with Swift 6.0.3 |
 | `swift/` `pillsearch` command | Search, timing, and a check against the Python answers | Built and run |
+| `swift/` `PillVision` library and `pillread` command | The Vision reading shared by the app and a Mac command that scores it on labelled photos | **Written, not compiled or run**; on Linux they build to an empty module and a "needs macOS" message |
 | `ios/` `PillPoC` app | A form like the web one, plus "take a photo": Apple Vision reads the image on the device, and each reading is ranked by how well it matches a real imprint | **Written, not compiled or run** (no Mac was available) |
 
 Measured for the library:
@@ -187,6 +188,64 @@ How the app uses Vision:
 
 Whether Vision reads real imprints at all is still the open question
 (#278). This app is the tool for answering it.
+
+## Are there images to train or test with?
+
+Yes for testing how well imprints can be read; not enough for training a
+model that recognises today's pills by sight. Measured 2026-12-09 from the
+metadata of NLM's C3PI image set (`c3pi_stats.py`; 125 MB of XML, the
+photos themselves were not downloaded):
+
+| What | Count |
+|---|---|
+| Images in total | 133,774, of 4,824 products, taken 2009 to 2018 |
+| Consumer-grade photos (phones and cheap cameras, mixed lighting) | 43,544, of which 40,882 are JPEGs (117 GB) |
+| Products with consumer-grade photos | 2,362, with a median of 16 photos each |
+| Reference photos (studio, segmented) | 41,330 PNGs (139 GB), plus 10,334 camera raw files |
+| NIH challenge set | 4,408 JPEGs (2.2 GB) |
+
+Every image carries the true imprint, whether it is printed or debossed,
+colour, shape and size. The consumer-grade photos also carry NLM's own
+rating of how legible the imprint is:
+
+| Rating | Photos |
+|---|---|
+| Clear | 13,040 |
+| Partial | 16,595 |
+| Cannot identify | 9,049 |
+| Not rated | 4,860 |
+
+78% of the consumer-grade photos are of debossed imprints, the hard case.
+
+How much of today's index the images cover:
+
+| Of the current RxNorm index | Has a C3PI image |
+|---|---|
+| Distinct appearances | 1,885 of 18,409 (10.2%) |
+| Ingredient-and-strength groups | 1,099 of 3,717 (29.6%) |
+| Over-the-counter groups | 18 of 356 (5.1%) |
+| C3PI products still listed today | 1,923 of 4,824 (39.9%) |
+
+What follows:
+
+- **Reading imprints can be tested now, without physical pills.** A photo
+  of a 2012 tablet tests text recognition as well as a photo of a current
+  one. `c3pi_sample.py` downloads a sample balanced across printed and
+  debossed and across NLM's three ratings; `pillread` (macOS) runs Apple
+  Vision over it and reports exact reads, partial reads and whether the
+  true imprint reaches the top five after matching against the index. The
+  ratings give a human baseline: a photo NLM rated "cannot identify" is
+  not a fair failure.
+- **A model that recognises pills by sight would miss most of today's
+  products**, above all over-the-counter ones (5%). That supports the
+  design here: read the imprint, then look it up in current data.
+- **The gap is where contributed photos have value** (#279): current
+  products, over-the-counter pills, and counterfeits.
+- Licence terms for C3PI are still *unverified*; treat the photos as for
+  evaluation only and do not redistribute them.
+
+In the one photo viewed, the pill fills about a sixth of the frame width,
+so `pillread` has a `--crop` option to keep the centre of the picture.
 
 ## Limits
 

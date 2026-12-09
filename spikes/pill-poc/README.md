@@ -69,6 +69,26 @@ Vision read; correct it against the pill.
 The search library it uses is tested (2b); the screens and the Vision code
 are not. Expect to fix small build errors.
 
+## 3. Score Apple Vision on labelled photos (Mac)
+
+NLM's C3PI set has about 40,000 consumer-grade pill photos, each with the
+true imprint and NLM's rating of how legible it is. This downloads a
+balanced sample (240 photos, roughly 400 MB plus 125 MB of metadata) and
+scores Vision on it:
+
+```
+python3 c3pi_sample.py ~/c3pi-sample --n 240
+cd swift
+swift run -c release pillread ../ios/PillPoC/pills.tsv ~/c3pi-sample --crop 0.5 --out results.tsv
+```
+
+`pillread` prints, per imprint type and rating: exact reads, reads of at
+least one part, and how often the true imprint reached the top five after
+matching against the index. Try several `--crop` values. **`pillread` has
+not been compiled or run**; it needs macOS.
+
+The photos are for evaluation only. Keep them out of the repository.
+
 ## Files
 
 | File | Purpose |
@@ -81,7 +101,9 @@ are not. Expect to fix small build errors.
 | `export_index.py` | Writes the on-device index, one row per distinct appearance |
 | `make_parity.py` | Writes reference answers for checking the Swift port |
 | `prepare.sh` | Runs the build and export steps |
-| `swift/` | `PillSearch` library, `pillsearch` command, unit tests |
+| `c3pi_stats.py` | Counts what the C3PI image set holds and how much of the index it covers |
+| `c3pi_sample.py` | Downloads a labelled, balanced sample of consumer-grade pill photos |
+| `swift/` | `PillSearch` library, `pillsearch` command, unit tests; `PillVision` library and `pillread` command (macOS) |
 | `ios/` | `PillPoC` app: form, photo input, Vision reading |
 
 Source: National Library of Medicine (RxNorm, DailyMed).
