@@ -130,8 +130,10 @@ How the index and Apple Vision help each other:
   imprints. So Vision cannot be given the list of valid imprints; the app
   applies it afterwards by matching what Vision read against the index.
   That is the search already built here.
-- Vision's read becomes a suggestion in the imprint field that the nurse
-  corrects, which is the design the lit review calls for.
+- Vision's readings are shown over the pill with their matches, and the
+  nurse confirms against the pill. The lit review called for a suggestion
+  the nurse corrects; the camera screen has no field to correct yet, so a
+  wrong read can only be fixed by moving the pill or changing the light.
 
 What this changes, to settle in the issues:
 
@@ -161,7 +163,7 @@ Written 2026-12-09 to test the on-device idea.
 | `swift/` `PillSearch` library | The same search in plain Swift, over an in-memory index loaded from a tab-separated file. No database and no dependencies | Built and tested on Linux with Swift 6.0.3 |
 | `swift/` `pillsearch` command | Search, timing, and a check against the Python answers | Built and run |
 | `swift/` `PillVision` library and `pillread` command | The Vision reading shared by the app and a Mac command that scores it on labelled photos | **Compiles on macOS** (Xcode 27.2); not run on photos. On Linux they build to an empty module and a "needs macOS" message |
-| `ios/` `PillPoC` app | A form like the web one, plus "take a photo": Apple Vision reads the image on the device, and each reading is ranked by how well it matches a real imprint | **Compiles** for the simulator with Xcode 27.2; not run |
+| `ios/` `PillPoC` app | One camera screen, no typing: Apple Vision reads each frame on the device, every reading is drawn over the picture and ranked by how well it matches a real imprint, and a panel shows the shortlist | Runs in the simulator on a chosen photo; not run on a phone |
 
 Measured for the library:
 
@@ -183,24 +185,36 @@ same 2026-12-07 RxNorm release:
 - **Same answers as Python:** 411 of 411 queries, as on Linux.
 - **Unit tests:** 9 pass.
 - **Speed:** 1.3 ms per search (`pillsearch bench`).
-- **App in the iPhone simulator:** loads the bundled index; `L484`, white,
-  oval shows acetaminophen 500 mg first (score 1.00), and the same five
-  results and scores as the command line.
-- **Not yet checked:** the photo step and Vision, `pillread` on C3PI
-  photos, and timing on a real iPhone (#287).
+- **App in the iPhone simulator:** loads the bundled index. The first
+  version, a typed form, showed acetaminophen 500 mg first for `L484`,
+  white, oval (score 1.00), with the same five results and scores as the
+  command line. The camera version below read a synthetic photo of a
+  white oval printed `L484`, boxed the text in the right place, and gave
+  the same shortlist. That shows the screen works, not that Vision reads
+  real pills.
+- **Not yet checked:** the live camera, Vision on real pills, `pillread`
+  on C3PI photos, and timing on a real iPhone (#287).
 
-How the app uses Vision:
+How the app uses Vision (changed 2026-12-08 from a typed form to a
+camera screen with the readings drawn over it):
 
-- Language correction off, no lighting flatten, the photo as taken plus a
-  grey high-contrast copy.
-- The system photo editor lets the person move and scale the photo until
-  the pill fills the square, which stands in for a pill detector.
-- Vision's top three readings per piece of text, and the pieces joined,
-  are each searched in the index with the colour and shape already chosen.
-  The best-matching reading fills the imprint field if it clears the
-  confidence threshold; the others are offered to tap. The person still
-  confirms against the pill.
-- Photos are held in memory and not saved. Nothing leaves the phone.
+- One screen, the live back camera, no typing. A camera that switches to
+  macro on its own is used where the phone has one, with focus kept near.
+- About four frames a second go to Vision: language correction off, no
+  lighting flatten. (`pillread` and the older photo path also try a grey
+  high-contrast copy; the live path does not, to stay fast.)
+- Only text whose centre is inside the dashed square counts, so labels and
+  packaging around the pill are ignored. The square stands in for a pill
+  detector.
+- Each piece of text is boxed and labelled over the picture with Vision's
+  reading (of its top three) that best matches a real imprint: green when
+  it clears the confidence threshold, yellow when not. Pieces are also
+  tried joined, for imprints on two lines.
+- Frames flicker, so the panel shows the reading at least two of the last
+  six frames agree on, and its shortlist. Colour and shape menus narrow
+  it; size is not asked. A pause button freezes the frame to read the
+  shortlist. The person still confirms against the pill.
+- Frames are held in memory and not saved. Nothing leaves the phone.
 
 Whether Vision reads real imprints at all is still the open question
 (#278). This app is the tool for answering it.

@@ -14,10 +14,54 @@ import PillSearch
 #if canImport(Vision) && canImport(CoreImage)
 import CoreGraphics
 import CoreImage
+import CoreVideo
 import ImageIO
 import Vision
 
+/// One piece of text Vision found, with where it is.
+public struct TextLine: Sendable {
+    /// Normalised readings (A-Z, 0-9), Vision's best first.
+    public let readings: [String]
+    /// Normalised to the upright picture, origin top-left (UIKit order).
+    public let box: CGRect
+}
+
 public enum ImprintReading {
+    /// Text in one camera frame or picture, with positions, for drawing over
+    /// it. One pass, no contrast copy, so it is fast enough for live video.
+    public static func lines(in pixelBuffer: CVPixelBuffer,
+                             orientation: CGImagePropertyOrientation = .up) -> [TextLine] {
+        lines(VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: orientation, options: [:]))
+    }
+
+    public static func lines(in image: CGImage,
+                             orientation: CGImagePropertyOrientation = .up) -> [TextLine] {
+        lines(VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:]))
+    }
+
+    private static func lines(_ handler: VNImageRequestHandler) -> [TextLine] {
+        let request = textRequest()
+        guard (try? handler.perform([request])) != nil, let observations = request.results else { return [] }
+        return observations.compactMap { observation in
+            let readings = observation.topCandidates(3)
+                .map { String(decoding: normalize($0.string), as: UTF8.self) }
+                .filter { !$0.isEmpty }
+            guard !readings.isEmpty else { return nil }
+            let b = observation.boundingBox
+            return TextLine(readings: readings, box: CGRect(x: b.minX, y: 1 - b.maxY, width: b.width, height: b.height))
+        }
+    }
+
+    private static func textRequest() -> VNRecognizeTextRequest {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        request.recognitionLanguages = ["en-US"]
+        // A fraction of the picture height. Imprints are small even in a close-up.
+        request.minimumTextHeight = 0.01
+        return request
+    }
+
     /// Normalised readings (A-Z, 0-9), unranked, without duplicates.
     /// - Parameter centerCrop: keep this central fraction of each side before
     ///   reading (1 = the whole picture). Text recognition needs the imprint to
@@ -51,12 +95,7 @@ public enum ImprintReading {
     }
 
     private static func recognise(_ image: CGImage, orientation: CGImagePropertyOrientation) -> [String] {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        request.recognitionLanguages = ["en-US"]
-        // A fraction of the picture height. Imprints are small even in a close-up.
-        request.minimumTextHeight = 0.01
+        let request = textRequest()
         let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
         guard (try? handler.perform([request])) != nil, let observations = request.results else { return [] }
 

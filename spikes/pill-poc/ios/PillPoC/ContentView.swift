@@ -1,88 +1,199 @@
+import PhotosUI
 import PillSearch
 import SwiftUI
 import UIKit
 
+/// One screen: the camera, full screen, with what Vision reads drawn over it,
+/// and a shortlist for the steadiest reading. No typing.
 struct ContentView: View {
-    @State private var model = SearchModel()
-    @State private var source: PhotoSource?
+    @State private var model = ReaderModel()
+    /// A photo from the library, for testing without a camera (the simulator
+    /// has none). Held in memory and never saved by this app.
+    @State private var photoItem: PhotosPickerItem?
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Label("Proof of concept. Appearance does not confirm contents. Poison Control: 1-800-222-1222.",
-                          systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
+        ZStack {
+            GeometryReader { geo in
+                ZStack {
+                    background(size: geo.size)
+                    overlay(size: geo.size)
                 }
+            }
+            .ignoresSafeArea()
 
-                if let error = model.loadError {
-                    Section { Text(error).foregroundStyle(.red) }
+            VStack(spacing: 0) {
+                topBar
+                Spacer()
+                bottomPanel
+            }
+        }
+        .background(.black)
+        .preferredColorScheme(.dark)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task { @MainActor in
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    await model.read(photo: image)
                 }
+                photoItem = nil
+            }
+        }
+    }
 
-                Section("What you see") {
-                    TextField("Imprint (both sides, any order)", text: $model.imprint)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .font(.title3.monospaced())
+    // MARK: Picture
+
+    @ViewBuilder
+    private func background(size: CGSize) -> some View {
+        if let still = model.still {
+            Image(uiImage: still)
+                .resizable()
+                .scaledToFill()
+                .frame(width: size.width, height: size.height)
+                .clipped()
+        } else if model.cameraError == nil {
+            CameraPreview(session: model.camera.session)
+        } else {
+            Color.black
+        }
+    }
+
+    @ViewBuilder
+    private func overlay(size: CGSize) -> some View {
+        let frame = model.frameSize
+        if frame != .zero {
+            let guide = place(model.guide, frame: frame, in: size)
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(.white.opacity(0.8), style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+                .frame(width: guide.width, height: guide.height)
+                .position(x: guide.midX, y: guide.midY)
+                .accessibilityHidden(true)
+
+            ForEach(model.seen) { text in
+                let box = place(text.box, frame: frame, in: size)
+                let tint: Color = text.matches ? .green : .yellow
+                Rectangle()
+                    .stroke(tint, lineWidth: 2)
+                    .frame(width: box.width, height: box.height)
+                    .position(x: box.midX, y: box.midY)
+                Text(text.text)
+                    .font(.system(.headline, design: .monospaced))
+                    .foregroundStyle(tint)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.black.opacity(0.7), in: Capsule())
+                    .fixedSize()
+                    .position(x: box.midX, y: max(box.minY - 16, 12))
+                    .accessibilityLabel("Read \(text.text)\(text.matches ? ", matches an imprint" : "")")
+            }
+        }
+    }
+
+    /// A normalised rectangle in the frame to view points, matching the
+    /// fill-and-crop the camera preview and the still use.
+    private func place(_ rect: CGRect, frame: CGSize, in view: CGSize) -> CGRect {
+        let scale = max(view.width / frame.width, view.height / frame.height)
+        let w = frame.width * scale, h = frame.height * scale
+        let x = (view.width - w) / 2, y = (view.height - h) / 2
+        return CGRect(x: x + rect.minX * w, y: y + rect.minY * h, width: rect.width * w, height: rect.height * h)
+    }
+
+    // MARK: Controls
+
+    private var topBar: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Menu {
                     Picker("Colour", selection: $model.color) {
-                        ForEach(SearchModel.colors, id: \.self) { Text($0.isEmpty ? "Any" : $0.capitalized).tag($0) }
+                        ForEach(ReaderModel.colors, id: \.self) { Text($0.isEmpty ? "Any colour" : $0.capitalized).tag($0) }
                     }
+                } label: { chip(model.color.isEmpty ? "Colour" : model.color.capitalized, icon: "paintpalette") }
+
+                Menu {
                     Picker("Shape", selection: $model.shape) {
-                        ForEach(SearchModel.shapes, id: \.self) { Text($0.isEmpty ? "Any" : $0.capitalized).tag($0) }
+                        ForEach(ReaderModel.shapes, id: \.self) { Text($0.isEmpty ? "Any shape" : $0.capitalized).tag($0) }
                     }
-                    TextField("Longest side in mm (optional)", text: $model.sizeText)
-                        .keyboardType(.decimalPad)
-                }
+                } label: { chip(model.shape.isEmpty ? "Shape" : model.shape.capitalized, icon: "pills") }
 
-                Section("Read the imprint from a photo") {
-                    Button("Take a photo", systemImage: "camera") { source = .camera }
-                        .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
-                    Button("Choose a photo", systemImage: "photo") { source = .library }
-                    if model.reading {
-                        HStack { ProgressView(); Text("Reading…") }
-                    }
-                    ForEach(model.reads) { read in
-                        Button {
-                            model.imprint = read.text
-                        } label: {
-                            HStack {
-                                Text(read.text).font(.body.monospaced())
-                                Spacer()
-                                Text(String(format: "match %.2f", read.score)).font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                        .accessibilityLabel("Use reading \(read.text)")
-                    }
-                    if let note = model.readNote {
-                        Text(note).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                .disabled(model.index == nil)
+                Spacer()
 
-                if let result = model.result {
-                    Section(result.confident ? "Shortlist" : "No confident match") {
-                        if !result.confident && !result.candidates.isEmpty {
-                            Text("Closest, for reference only:").font(.footnote).foregroundStyle(.secondary)
-                        }
+                PhotosPicker(selection: $photoItem, matching: .images) { chip(nil, icon: "photo") }
+                    .accessibilityLabel("Choose a photo")
+            }
+            if let message = model.loadError ?? (model.still == nil ? model.cameraError : nil) {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.white)
+                    .padding(8)
+                    .background(.red.opacity(0.8), in: RoundedRectangle(cornerRadius: 8))
+            } else if model.still == nil && model.frameSize != .zero {
+                Text("Fill the square with the pill. Light it from the side for a stamped imprint.")
+                    .font(.footnote)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .shadow(radius: 2)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.top, 4)
+    }
+
+    private func chip(_ title: String?, icon: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+            if let title { Text(title) }
+        }
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial, in: Capsule())
+    }
+
+    private var bottomPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                if let reading = model.reading {
+                    Text("Reads").font(.subheadline).foregroundStyle(.secondary)
+                    Text(reading).font(.system(.title2, design: .monospaced).bold())
+                } else {
+                    Text(model.index == nil ? "Loading the index…" : "Looking for an imprint…")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if model.cameraError == nil {
+                    Button {
+                        Task { @MainActor in await model.togglePause() }
+                    } label: {
+                        Image(systemName: model.paused ? "play.fill" : "pause.fill")
+                            .font(.title3)
+                            .frame(width: 44, height: 44)
+                            .background(.thinMaterial, in: Circle())
+                    }
+                    .accessibilityLabel(model.paused ? "Back to the camera" : "Freeze")
+                }
+            }
+
+            if let result = model.result {
+                if !result.confident {
+                    Text("No confident match. Closest, for reference only:")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
                         ForEach(result.candidates, id: \.group) { CandidateRow(candidate: $0) }
                     }
                 }
+                .frame(maxHeight: 180)
+            }
 
-                Section {
-                    Text("Source: National Library of Medicine (\(model.index?.source ?? "index not loaded")). "
-                         + "Supplements and vitamins are mostly not included.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle("Pill search")
-            .sheet(item: $source) { source in
-                PhotoPicker(source: source) { image in
-                    Task { @MainActor in await model.read(image) }
-                }
-                .ignoresSafeArea()
-            }
+            Text("Proof of concept. Appearance does not confirm contents. Poison Control: 1-800-222-1222. "
+                 + "Source: NLM (\(model.index?.source ?? "index not loaded")).")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
+        .padding()
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .padding(.horizontal, 8)
+        .padding(.bottom, 4)
     }
 }
 
@@ -91,28 +202,27 @@ private struct CandidateRow: View {
 
     var body: some View {
         let pill = candidate.best
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
-                Text(candidate.group.capitalized).font(.headline)
+                Text(candidate.group.capitalized).font(.subheadline.bold())
                 Spacer()
-                Text(String(format: "%.2f", candidate.score)).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                Text(String(format: "%.2f", candidate.score)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
-            Text(details(pill)).font(.footnote).foregroundStyle(.secondary)
+            Text(details(pill)).font(.caption).foregroundStyle(.secondary)
             if !pill.dea.isEmpty {
-                Text("Controlled substance, DEA \(pill.dea)").font(.footnote.bold())
+                Text("Controlled substance, DEA \(pill.dea)").font(.caption.bold())
             }
             if let url = pill.labelURL {
-                Link("Label on DailyMed", destination: url).font(.footnote)
+                Link("Label on DailyMed", destination: url).font(.caption)
             }
         }
-        .padding(.vertical, 2)
     }
 
     private func details(_ pill: Pill) -> String {
         var parts = ["imprint \(pill.imprint)", pill.colors.joined(separator: ", "), pill.shape]
         if let size = pill.sizeMM { parts.append(String(format: "%g mm", size)) }
         parts.append(pill.kind == "otc" ? "over the counter" : pill.kind == "rx" ? "prescription" : pill.kind)
-        parts.append("\(candidate.products) listed product\(candidate.products == 1 ? "" : "s"), e.g. \(pill.labeler)")
+        parts.append("\(candidate.products) listed product\(candidate.products == 1 ? "" : "s")")
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }

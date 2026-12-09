@@ -60,14 +60,18 @@ xcodegen generate
 open PillPoC.xcodeproj
 ```
 
-Choose your team under Signing, then run on an iPhone (the simulator has no
-camera, but "Choose a photo" works there). Type an imprint, or take a photo
-and move and scale it until the pill fills the square. The app suggests what
-Vision read; correct it against the pill.
+Choose your team under Signing, then run on an iPhone. The app is one
+camera screen with no typing: hold the pill in the dashed square, and each
+piece of text Vision reads is boxed and labelled over the picture (green
+when it matches a real imprint, yellow when not). The panel at the bottom
+shows the reading most recent frames agree on and its shortlist. Colour and
+shape menus narrow it; the pause button freezes the frame. The simulator
+has no camera; the photo button reads a picture from the library the same
+way.
 
-**The app compiles but has not been run.** It builds for the simulator
-with Xcode 27.2. The search library it uses is tested (2b); the screens
-and the Vision code are not.
+**Not yet run on a phone.** In the simulator, a synthetic photo of a white
+oval printed `L484` was read and boxed correctly, with acetaminophen 500 mg
+first. The live camera path has not run.
 
 ## 3. Score Apple Vision on labelled photos (Mac)
 
@@ -104,6 +108,6 @@ The photos are for evaluation only. Keep them out of the repository.
 | `c3pi_stats.py` | Counts what the C3PI image set holds and how much of the index it covers |
 | `c3pi_sample.py` | Downloads a labelled, balanced sample of consumer-grade pill photos |
 | `swift/` | `PillSearch` library, `pillsearch` command, unit tests; `PillVision` library and `pillread` command (macOS) |
-| `ios/` | `PillPoC` app: form, photo input, Vision reading |
+| `ios/` | `PillPoC` app: live camera with Vision readings drawn over it, and a shortlist |
 
 Source: National Library of Medicine (RxNorm, DailyMed).
