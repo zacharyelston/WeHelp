@@ -31,12 +31,13 @@ targets:
       path: WeHelp/Info.plist
       properties:
         UILaunchScreen: {}
-        # Export compliance: only standard encryption. That means Apple's TLS
-        # and Secure Enclave, plus the standard DTLS-SRTP inside the bundled
-        # WebRTC library. Nothing proprietary, so TestFlight skips the
-        # question. Revisit before the App Store lists the app in France,
-        # which wants a declaration for encryption not provided by iOS.
-        ITSAppUsesNonExemptEncryption: false
+        # Export compliance is answered in App Store Connect for each build,
+        # not declared here. The bundled WebRTC library brings its own
+        # (standard, IETF) DTLS-SRTP, so the answer is "Standard encryption
+        # algorithms", not "None"; ITSAppUsesNonExemptEncryption: false would
+        # claim "None". Once App Store Connect issues an export compliance
+        # code, set ITSEncryptionExportComplianceCode to stop the question.
+        # The App Store in France needs a declaration first.
         # iPhone stays portrait. iPads turn every way: staff use them
         # docked in landscape with a Bluetooth keyboard.
         UISupportedInterfaceOrientations:
