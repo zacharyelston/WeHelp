@@ -28,8 +28,12 @@ All notable changes to WeHelp are documented here. Format follows
   search over RxNorm's public file, with a local web form. On 1,000
   over-the-counter products, the right drug was in the top five 99.9% of
   the time from an exact imprint with colour and shape, and 94.7% with one
-  character missing when size is known. Not tested on photos or physical
-  pills (`spikes/pill-poc/`, `docs/spikes/pill-poc.md`).
+  character missing when size is known. A Swift port of the search gives
+  the same answers as the Python one (411 of 411 queries) from a 2.5 MB
+  in-memory index, and an iPhone app adds Apple Vision to suggest the
+  imprint from a photo; the app is written but not yet compiled or run.
+  Not tested on photos or physical pills (`spikes/pill-poc/`,
+  `docs/spikes/pill-poc.md`).
 - Lit review: OCRX, an in-house desk scanner, as a reference and test bench
   for reading pill imprints (#278). What carries over (capture checks,
   size from an AprilTag, a colour reference) and what works against pills

@@ -113,7 +113,7 @@ class Index:
             g["labelers"].add(r["labeler"])
             if s > g["score"]:
                 g["score"], g["best"] = s, r
-        ranked = sorted(groups.values(), key=lambda g: (-g["score"], -g["products"]))[:limit]
+        ranked = sorted(groups.values(), key=lambda g: (-g["score"], -g["products"], g["group"]))[:limit]
         return {"query": q, "confident": bool(ranked) and ranked[0]["score"] >= CONFIDENT,
                 "candidates": ranked, "source": self.meta.get("source", "")}
 

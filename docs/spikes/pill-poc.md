@@ -58,18 +58,18 @@ right ingredient and strength was looked for in the results.
 
 | Imprint entered | Also given | Products | First | In top five |
 |---|---|---|---|---|
-| Exact | nothing | 1,000 | 85.5% | 98.1% |
+| Exact | nothing | 1,000 | 85.7% | 98.0% |
 | Exact | colour, shape | 1,000 | 95.0% | 99.9% |
-| Exact | colour, shape, size | 1,000 | 96.6% | 100.0% |
-| One character misread | nothing | 865 | 75.6% | 91.4% |
+| Exact | colour, shape, size | 1,000 | 96.5% | 100.0% |
+| One character misread | nothing | 865 | 75.8% | 91.4% |
 | One character misread | colour, shape | 865 | 92.5% | 99.9% |
-| One character misread | colour, shape, size | 865 | 96.0% | 100.0% |
-| One character missing | nothing | 796 | 37.3% | 63.9% |
-| One character missing | colour, shape | 796 | 58.5% | 85.8% |
-| One character missing | colour, shape, size | 796 | 72.4% | 94.7% |
-| One side only | nothing | 329 | 21.6% | 63.8% |
-| One side only | colour, shape | 329 | 64.4% | 97.0% |
-| One side only | colour, shape, size | 329 | 79.0% | 98.2% |
+| One character misread | colour, shape, size | 865 | 96.2% | 100.0% |
+| One character missing | nothing | 796 | 36.9% | 63.8% |
+| One character missing | colour, shape | 796 | 58.2% | 85.8% |
+| One character missing | colour, shape, size | 796 | 72.0% | 94.7% |
+| One side only | nothing | 329 | 21.9% | 64.1% |
+| One side only | colour, shape | 329 | 64.1% | 96.7% |
+| One side only | colour, shape, size | 329 | 78.7% | 98.2% |
 
 "Misread" swaps one look-alike character. Rows have fewer products where
 the damage does not apply (no look-alike character, an imprint too short
@@ -152,6 +152,42 @@ What this changes, to settle in the issues:
   switch would hide the tool, not withhold the data. The existing
   `features` map in MOBILE_CLIENT.md §12 is the natural place for it.
 
+## Swift port and iPhone app
+
+Written 2026-12-09 to test the on-device idea.
+
+| Piece | What it does | Status |
+|---|---|---|
+| `swift/` `PillSearch` library | The same search in plain Swift, over an in-memory index loaded from a tab-separated file. No database and no dependencies | Built and tested on Linux with Swift 6.0.3 |
+| `swift/` `pillsearch` command | Search, timing, and a check against the Python answers | Built and run |
+| `ios/` `PillPoC` app | A form like the web one, plus "take a photo": Apple Vision reads the image on the device, and each reading is ranked by how well it matches a real imprint | **Written, not compiled or run** (no Mac was available) |
+
+Measured for the library:
+
+- **Same answers as Python:** 411 of 411 queries (exact, damaged, one
+  side, with and without colour, shape, size and kind) gave the same top
+  five groups and scores.
+- **Unit tests:** 9 pass.
+- **Speed:** 2.5 ms per search and about 0.2 s to load the index, on a
+  Linux x86 server. A phone was not measured.
+- **Index file:** 18,777 rows, 2.5 MB as text, 0.6 MB compressed.
+
+How the app uses Vision:
+
+- Language correction off, no lighting flatten, the photo as taken plus a
+  grey high-contrast copy.
+- The system photo editor lets the person move and scale the photo until
+  the pill fills the square, which stands in for a pill detector.
+- Vision's top three readings per piece of text, and the pieces joined,
+  are each searched in the index with the colour and shape already chosen.
+  The best-matching reading fills the imprint field if it clears the
+  confidence threshold; the others are offered to tap. The person still
+  confirms against the pill.
+- Photos are held in memory and not saved. Nothing leaves the phone.
+
+Whether Vision reads real imprints at all is still the open question
+(#278). This app is the tool for answering it.
+
 ## Limits
 
 - No physical pills and no photos. The damaged imprints are simulated; how
@@ -170,8 +206,9 @@ What this changes, to settle in the issues:
 
 ## Next
 
-1. Try it on real pills from a medicine cabinet with the web form, and
-   record misses.
+1. Build the iPhone app on a Mac, fix what does not compile, and try it on
+   real pills from a medicine cabinet. Record what Vision reads and what
+   the shortlist shows, including misses.
 2. Add the one-month DailyMed comparison (#273).
 3. Carry the scoring findings into #275 before it is specified.
 
