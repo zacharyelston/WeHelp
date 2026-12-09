@@ -1,4 +1,5 @@
 import PillSearch
+import PillVision
 import SwiftUI
 
 /// After a photo: what Vision read, a top-ten shortlist, and the person's

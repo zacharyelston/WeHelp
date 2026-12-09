@@ -11,15 +11,21 @@ import PackageDescription
 // - pillread: scores Vision on labelled photos (macOS only).
 // - pillstack: combines frames under moving light into a relief picture,
 //   as the app's record button does (macOS only).
+// - pixygrab: still pictures from a USB camera over the stage (the EMEET
+//   PIXY); run it with tools/pixygrab-app.sh (macOS only).
+// - pixyread: reads several pills in one such picture, with Vision and the
+//   on-device model, and matches them (macOS only).
 let package = Package(
     name: "PillSearch",
-    platforms: [.iOS(.v17), .macOS(.v13)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "PillSearch", targets: ["PillSearch"]),
         .library(name: "PillVision", targets: ["PillVision"]),
         .executable(name: "pillsearch", targets: ["PillSearchCLI"]),
         .executable(name: "pillread", targets: ["pillread"]),
         .executable(name: "pillstack", targets: ["pillstack"]),
+        .executable(name: "pixygrab", targets: ["pixygrab"]),
+        .executable(name: "pixyread", targets: ["pixyread"]),
     ],
     targets: [
         .target(name: "PillSearch"),
@@ -27,6 +33,8 @@ let package = Package(
         .executableTarget(name: "PillSearchCLI", dependencies: ["PillSearch"]),
         .executableTarget(name: "pillread", dependencies: ["PillSearch", "PillVision"]),
         .executableTarget(name: "pillstack", dependencies: ["PillVision"]),
+        .executableTarget(name: "pixygrab"),
+        .executableTarget(name: "pixyread", dependencies: ["PillSearch", "PillVision"]),
         .testTarget(name: "PillSearchTests", dependencies: ["PillSearch"]),
     ]
 )

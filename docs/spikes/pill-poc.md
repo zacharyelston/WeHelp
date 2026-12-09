@@ -332,6 +332,30 @@ Library pictures:
   The iPhone 17e has no LiDAR.
 - Not yet run on the phone with the person's own Camera-app movies.
 
+Overhead USB camera (2026-12-08): an EMEET PIXY webcam hangs straight
+down over the stage, which now holds four pills and a printed square
+marker. `pixygrab` saves its frames on the Mac; `pixyread` reads each pill
+in them. Frames are 1920x1080 (the camera offers 4K; not yet reached from
+AVFoundation), so a pill is 130 to 300 pixels across.
+
+- Brown round `44` over `291`: the model read `44; 291` → ibuprofen
+  200 mg, brown, round (1.00). Right.
+- White oblong `L484`: the model read `1484` (L as 1) → acetaminophen
+  500 mg (0.95) in the first frame; in the second, readings of noise
+  scored higher. Not reliable.
+- White round `J` over `44`: `1; 44` and `44`, which match other drugs.
+- Small white `par 25x`: nothing usable.
+
+Short readings (`44`, `25`) match many imprints at 1.00, so `pixyread`
+prefers the longer reading on a tie, as the app does; they still beat
+longer partial readings. The model reader moved into `PillVision` so the
+app and the Mac tools share it. Next: 4K frames, finding the pills in
+the frame instead of typed boxes, and the PIXY's pan: pointing straight
+down, panning turns the picture round the stage like turning the stage,
+without the jiggle (USB camera controls, not in AVFoundation). A USB
+LED ring round the stage, lit one segment at a time, would move the light
+instead (options gathered, nothing bought).
+
 Fourth phone run, with the app's camera (four tests, 2026-12-08):
 
 - `J` over `44`, photo: the model read `J; 44`; trazodone 100 mg, the

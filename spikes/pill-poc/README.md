@@ -96,6 +96,19 @@ and shape menus to narrow it. On a Mac,
 `swift run -c release pillstack <movie, frames dir or photos> <out dir>`
 does the same combining and prints what Vision reads.
 
+A USB camera hung over the stage (an EMEET PIXY) gives a second, still
+view of several pills at once, from the Mac:
+
+- `swift/tools/pixygrab-app.sh <out dir> [frames]` builds `pixygrab`,
+  wraps it as `PixyGrab.app` (macOS asks for camera access only for an
+  app) and saves still frames, 1920x1080 for now. Allow the camera prompt
+  the first time and after each rebuild.
+- `swift run -c release pixyread ios/PillPoC/pills.tsv <picture> <out dir>
+  name:x,y,w,h ...` cuts out each pill box (pixels, top-left), reads it
+  at four turns with Vision and the on-device model (macOS 27), and prints
+  the best match. The boxes are typed by hand; the stage moves between
+  sessions, so check them against the picture.
+
 Tap the right drug (or "Not in the list"), add a
 note, and save. Each test is a folder on the phone, `captures/<time>/`,
 holding `photo.jpg` (the front), `back.jpg` when there is a back, and

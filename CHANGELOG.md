@@ -46,7 +46,9 @@ All notable changes to WeHelp are documented here. Format follows
   lines the frames up on graph paper and combines them into one relief
   picture where stamped imprints stand out (`pillstack` does the same on a
   Mac, 3.8 s for an 8 s movie). Each record saves the stage's turn per
-  frame. NLM's C3PI image set is measured as a test source: 43,544
+  frame. On a Mac, `pixygrab` saves frames from a USB camera hung over
+  the stage and `pixyread` reads several pills in one frame with Vision
+  and the on-device model. NLM's C3PI image set is measured as a test source: 43,544
   consumer-grade photos with true imprints, covering 10% of today's pill
   appearances.
   Not tested on photos or physical pills (`spikes/pill-poc/`,

@@ -11,11 +11,11 @@ import FoundationModels
 /// It can also invent text (it once read MINOXIDIL as AMOXICILLIN 250 MG),
 /// so its reading is one candidate among Vision's, matched against the index
 /// like the rest, and the person still confirms against the pill.
-enum ModelReader {
+public enum ModelReader {
     /// Nil when the model can be used; otherwise why not, for the note sheet.
-    static var unavailableReason: String? {
+    public static var unavailableReason: String? {
         #if canImport(FoundationModels)
-        if #available(iOS 27.0, *) {
+        if #available(iOS 27.0, macOS 27.0, *) {
             let model = SystemLanguageModel.default
             switch model.availability {
             case .available:
@@ -25,7 +25,7 @@ enum ModelReader {
             }
         }
         #endif
-        return "Reading with the on-device model needs iOS 27."
+        return "Reading with the on-device model needs iOS 27 or macOS 27."
     }
 
     private static let instructions = """
@@ -37,10 +37,10 @@ enum ModelReader {
 
     /// The imprint as the model reads it, lines separated by ";", or nil.
     /// About a second on a recent phone.
-    static func read(_ image: CGImage) async -> String? {
+    public static func read(_ image: CGImage) async -> String? {
         guard unavailableReason == nil else { return nil }
         #if canImport(FoundationModels)
-        if #available(iOS 27.0, *) {
+        if #available(iOS 27.0, macOS 27.0, *) {
             let session = LanguageModelSession(model: .default, instructions: instructions)
             let response: LanguageModelSession.Response<String>
             do {
