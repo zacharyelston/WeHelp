@@ -1,6 +1,6 @@
 name: WeHelp
 options:
-  bundleIdPrefix: com.zacelston.wehelp
+  bundleIdPrefix: net.orryx.wehelp
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -31,6 +31,12 @@ targets:
       path: WeHelp/Info.plist
       properties:
         UILaunchScreen: {}
+        # Export compliance: only standard encryption. That means Apple's TLS
+        # and Secure Enclave, plus the standard DTLS-SRTP inside the bundled
+        # WebRTC library. Nothing proprietary, so TestFlight skips the
+        # question. Revisit before the App Store lists the app in France,
+        # which wants a declaration for encryption not provided by iOS.
+        ITSAppUsesNonExemptEncryption: false
         # iPhone stays portrait. iPads turn every way: staff use them
         # docked in landscape with a Bluetooth keyboard.
         UISupportedInterfaceOrientations:
@@ -72,7 +78,8 @@ targets:
         aps-environment: development
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.zacelston.wehelp
+        PRODUCT_BUNDLE_IDENTIFIER: net.orryx.wehelp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         DEVELOPMENT_TEAM: WZYFJ8TSWD
         CODE_SIGN_STYLE: Automatic
         SWIFT_VERSION: "6.0"

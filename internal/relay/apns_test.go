@@ -48,7 +48,7 @@ func newFakeAPNs(t *testing.T) (*fakeAPNs, *APNs, *ecdsa.PrivateKey) {
 	srv.StartTLS()
 	t.Cleanup(srv.Close)
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	a := NewAPNs(key, "KEY123", "TEAM456", "com.zacelston.wehelp")
+	a := NewAPNs(key, "KEY123", "TEAM456", "net.orryx.wehelp")
 	a.Client = srv.Client()
 	a.Hosts = map[string]string{"sandbox": srv.URL, "production": srv.URL}
 	return f, a, key
@@ -70,7 +70,7 @@ func TestAPNsSend(t *testing.T) {
 	if r.URL.Path != "/3/device/"+testToken {
 		t.Errorf("path %s", r.URL.Path)
 	}
-	if r.Header.Get("apns-topic") != "com.zacelston.wehelp" || r.Header.Get("apns-push-type") != "alert" {
+	if r.Header.Get("apns-topic") != "net.orryx.wehelp" || r.Header.Get("apns-push-type") != "alert" {
 		t.Errorf("headers %v", r.Header)
 	}
 	// The provider token is ES256, signed by the key, with kid and iss.

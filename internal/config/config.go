@@ -158,7 +158,7 @@ func Load(cfgFile string) error {
 	viper.SetDefault("relay_apns_key", "")
 	viper.SetDefault("relay_apns_key_id", "")
 	viper.SetDefault("relay_apns_team", "")
-	viper.SetDefault("relay_apns_topic", "com.zacelston.wehelp")
+	viper.SetDefault("relay_apns_topic", "net.orryx.wehelp")
 	viper.SetDefault("relay_site_addr", ":8444")
 	viper.SetDefault("relay_site_public_url", "")
 	viper.SetDefault("relay_site_cert", "")

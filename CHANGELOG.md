@@ -5,7 +5,29 @@ All notable changes to WeHelp are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+- `ios/testflight.sh` (`make ios-testflight`) uploads the app to TestFlight:
+  - it archives a Release build with a date-and-time build number;
+  - it runs `scripts/check-ios-release.sh` on the archived app;
+  - it uploads with an App Store Connect API key.
+
+  The key and its IDs stay in `~/.appstoreconnect/`, outside the
+  repository.
+- The app declares `ITSAppUsesNonExemptEncryption: false`: it uses only
+  standard encryption, including WebRTC's DTLS-SRTP. TestFlight no longer
+  asks the export-compliance question for each build. Check again before
+  the App Store lists the app in France.
+
 ### Changed
+- The iOS app's bundle ID is now `net.orryx.wehelp` (was
+  `com.zacelston.wehelp`), ahead of the first TestFlight build. The Relay's
+  default `relay_apns_topic` follows it.
+  - To iOS this is a new app: phones enrolled with the old build must pair
+    again.
+  - Push needs an APNs key that allows the new topic. The S3 key `WBC2TGU95K`
+    is limited to the old ID and to sandbox.
+  - The app now has an icon (green 3Twist house), which App Store Connect
+    requires for every upload.
 - CI skips the go, ios, docker and openapi jobs on pull requests that change
   only documentation (files under `docs/` and Markdown anywhere). A small
   `changes` job decides; skipped jobs still satisfy the required checks.
