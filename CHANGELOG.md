@@ -5,6 +5,15 @@ All notable changes to WeHelp are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+- `ios/testflight.sh` (`make ios-testflight`) uploads the app to TestFlight:
+  - it archives a Release build with a date-and-time build number;
+  - it runs `scripts/check-ios-release.sh` on the archived app;
+  - it uploads with an App Store Connect API key.
+
+  The key and its IDs stay in `~/.appstoreconnect/`, outside the
+  repository.
+
 ### Changed
 - The iOS app's bundle ID is now `net.orryx.wehelp` (was
   `com.zacelston.wehelp`), ahead of the first TestFlight build. The Relay's
