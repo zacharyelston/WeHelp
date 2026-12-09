@@ -13,6 +13,10 @@ All notable changes to WeHelp are documented here. Format follows
 
   The key and its IDs stay in `~/.appstoreconnect/`, outside the
   repository.
+- The app declares `ITSAppUsesNonExemptEncryption: false`: it uses only
+  standard encryption, including WebRTC's DTLS-SRTP. TestFlight no longer
+  asks the export-compliance question for each build. Check again before
+  the App Store lists the app in France.
 
 ### Changed
 - The iOS app's bundle ID is now `net.orryx.wehelp` (was
