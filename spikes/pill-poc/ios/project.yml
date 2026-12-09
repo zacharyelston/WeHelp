@@ -39,7 +39,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.zacelston.wehelp.spike.pillpoc
+        PRODUCT_BUNDLE_IDENTIFIER: com.zacelston.pillz
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"  # iPhone, portrait: the camera overlay assumes it
         DEVELOPMENT_TEAM: WZYFJ8TSWD   # same team as ios/project.yml
