@@ -231,7 +231,7 @@ final class ReaderModel {
     /// The square round the pill in one photo, and what Vision and the model
     /// read in it. The model also gets a tighter square: on the test photos
     /// it read curved text better close up.
-    private static func readOne(_ photo: CGImage) async -> (CGImage, [String], [String]) {
+    static func readOne(_ photo: CGImage) async -> (CGImage, [String], [String]) {
         let size = CGSize(width: photo.width, height: photo.height)
         let (vision, square, tight): ([String], CGImage, CGImage) = await Task.detached(priority: .userInitiated) {
             let box = PillFinder.find(in: photo) ?? CGRect(x: size.width * 0.3, y: size.height * 0.3,

@@ -347,8 +347,14 @@ Fourth phone run, with the app's camera (four tests, 2026-12-08):
 - `MINOXIDIL` round the edge, `2½`, photo at 5x: nothing read in the
   camera's fixed square; the same photo through the library path (square
   round the pill it finds) gave `NOXID; 2½` from the model, which matches
-  no imprint well (0.45). The camera's photo does not use the pill finder
-  yet.
+  no imprint well (0.45).
+- So the camera's photo now uses the pill finder too: it looks in the
+  guide square grown 1.8 times, then reads a square 1.4 times the pill
+  (Vision and the model) and a tight one (model), plus the model on the
+  guide square as before. The note shows the pill square; the whole frame
+  is saved as `frame.jpg`. On the Mac, the same crop found the pill in all
+  nine camera photos saved so far, the 5x `MINOXIDIL` one included.
+  Not yet tried on the phone.
 
 Recording tests (added 2026-12-08, for the 20 real pills #287 asks for):
 

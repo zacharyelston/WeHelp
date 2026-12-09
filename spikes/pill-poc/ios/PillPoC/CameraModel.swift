@@ -142,32 +142,40 @@ final class CameraModel {
             let inGuide = upright.cropping(to: crop) ?? upright
             return (ImprintReading.lines(in: upright), ImprintReading.readings(in: inGuide))
         }.value
-        // The on-device model on the guide square, and on its middle: on the
-        // test photos the tighter crop read curved text better.
-        let model = await Self.modelReadings(upright, guide: guide)
+        // As for a library photo: find the pill near the guide square (the
+        // person aims it there, but at 5x it overfills or sits off-centre)
+        // and read a square round it, and a tight one with the model. Then
+        // the model on the guide square itself.
+        let region = Self.findRegion(around: guide, in: size)
+        let (pillSquare, pillVision, pillModel) = await ReaderModel.readOne(upright.cropping(to: region) ?? upright)
+        var model = pillModel
+        if let text = await Self.modelReading(upright, guide: guide), !model.contains(text) { model.append(text) }
         handle(lines, frame: size, steady: false)
         var seenTexts = Set<String>()
-        let all = (seen.map(\.text) + readings).filter { $0.count >= 2 && seenTexts.insert($0).inserted }
+        let all = (seen.map(\.text) + pillVision + readings).filter { $0.count >= 2 && seenTexts.insert($0).inserted }
         if let best = (model + all).max(by: { score($0) < score($1) }), score(best) >= PillIndex.confidentScore {
             setReading(best)
         }
-        draft = CaptureDraft(photo: UIImage(cgImage: upright), readings: all, live: live, model: model,
+        draft = CaptureDraft(photo: UIImage(cgImage: pillSquare), readings: all, live: live, model: model,
+                             extras: ["frame.jpg": UIImage(cgImage: upright)],
                              media: MediaInfo(kind: "photo", count: 1, size: [upright.width, upright.height], from: "camera"),
                              camera: settings, color: color, shape: shape)
     }
 
-    private static func modelReadings(_ image: CGImage, guide: CGRect) async -> [String] {
+    /// Where to look for the pill in a photo: the guide square grown by
+    /// 1.8, inside the picture. Enough paper round a pill that overfills the
+    /// square, without the rest of the stage drawing the finder off.
+    private static func findRegion(around guide: CGRect, in size: CGSize) -> CGRect {
+        let g = CGRect(x: guide.minX * size.width, y: guide.minY * size.height,
+                       width: guide.width * size.width, height: guide.height * size.height)
+        return PillFinder.square(around: g, scale: 1.8, in: size)
+    }
+
+    private static func modelReading(_ image: CGImage, guide: CGRect) async -> String? {
         let w = CGFloat(image.width), h = CGFloat(image.height)
         let square = CGRect(x: guide.minX * w, y: guide.minY * h, width: guide.width * w, height: guide.height * h).integral
-        let middle = CGRect(x: square.minX + square.width / 4, y: square.minY + square.height / 6,
-                            width: square.width / 2, height: square.height / 2).integral
-        var out: [String] = []
-        for rect in [square, middle] {
-            if let crop = image.cropping(to: rect), let text = await ModelReader.read(crop), !out.contains(text) {
-                out.append(text)
-            }
-        }
-        return out
+        guard let crop = image.cropping(to: square) else { return nil }
+        return await ModelReader.read(crop)
     }
 
     /// Starts or stops recording. Recording stops by itself after

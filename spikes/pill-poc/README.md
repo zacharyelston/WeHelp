@@ -67,7 +67,9 @@ if it is blank). Each side comes from either source:
 
 - **Camera:** the app's own camera, as before: each piece of text Vision
   reads live is boxed over the picture, zoom buttons and pinch, tap to
-  focus. The round button takes a photo; the red one records while the
+  focus. The round button takes a photo, read on a square round the pill
+  it finds near the guide (the whole frame is kept as `frame.jpg`); the
+  red one records while the
   stage turns under a fixed light (focus, exposure and white balance held)
   and combines the frames.
 - **Library:** photos or a movie taken with the Camera app, which has

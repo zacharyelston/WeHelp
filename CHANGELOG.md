@@ -39,7 +39,7 @@ All notable changes to WeHelp are documented here. Format follows
   imprints, so the app also asks Apple's on-device model (iOS 27) to read
   the pill; on six test photos it read five, Vision none of the two-line
   ones. A test is one pill, front and back, each side from the app's
-  camera (live readings, zoom, focus, photo, or a recording while the
+  camera (live readings, zoom, focus, a photo read round the pill it finds, or a recording while the
   stage turns) or from photos or a movie picked from the library; front
   and back readings are also tried joined. For a movie (stage turning
   under a fixed light) or three or more photos, the app finds the pill,
