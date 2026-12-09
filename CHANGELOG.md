@@ -24,6 +24,7 @@ All notable changes to WeHelp are documented here. Format follows
 - **Denser tables and cards,** so more fits on screen.
 
 ### Added
+- Pill-Z has a Home Screen and App Store icon showing a tablet stamped with a Z.
 - The pill proof-of-concept app is named Pill-Z on screen, and carries the
   statement NLM asks products using RxNorm data to show. The write-up
   records NLM's terms for using the data in an app: the prescribable
