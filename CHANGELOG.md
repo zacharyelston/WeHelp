@@ -13,6 +13,8 @@ All notable changes to WeHelp are documented here. Format follows
     again.
   - Push needs an APNs key that allows the new topic. The S3 key `WBC2TGU95K`
     is limited to the old ID and to sandbox.
+  - The app now has an icon (green 3Twist house), which App Store Connect
+    requires for every upload.
 - CI skips the go, ios, docker and openapi jobs on pull requests that change
   only documentation (files under `docs/` and Markdown anywhere). A small
   `changes` job decides; skipped jobs still satisfy the required checks.
