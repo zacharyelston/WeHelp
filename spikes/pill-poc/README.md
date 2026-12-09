@@ -69,7 +69,9 @@ shape menus narrow it.
 
 To record a test, press the round button. The app takes a full-resolution
 photo, reads it more thoroughly, and opens a sheet with what Vision read
-and a top-ten shortlist. Tap the right drug (or "Not in the list"), add a
+and a top-ten shortlist. It also lists what the camera read in the ten
+seconds before the shutter, since live readings come and go; tap any
+reading to see its shortlist. Tap the right drug (or "Not in the list"), add a
 note, and save. Each test is a folder on the phone, `captures/<time>/`,
 holding `photo.jpg` and `record.json`: the readings, the shortlist, the
 place of the right drug and the note. The list button shows them with a

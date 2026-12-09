@@ -10,12 +10,18 @@ struct CaptureSheet: View {
     @State private var chosen: String?          // group, or Self.notInList
     @State private var note = ""
     @State private var saveError: String?
+    @State private var picked: String?           // the reading the shortlist is for; nil: the best
     @Environment(\.dismiss) private var dismiss
 
     private static let notInList = "\u{0}not in list"
 
-    private var reads: [ScoredRead] { model.ranked(draft.readings, color: draft.color, shape: draft.shape) }
-    private var best: ScoredRead? { reads.first }
+    /// Photo and live readings together, best match first.
+    private var reads: [ScoredRead] {
+        var seen = Set<String>()
+        let all = (draft.readings + draft.live).filter { seen.insert($0).inserted }
+        return model.ranked(all, color: draft.color, shape: draft.shape)
+    }
+    private var best: ScoredRead? { reads.first { $0.text == picked } ?? reads.first }
     private var result: SearchResult? {
         best.flatMap { model.shortlist(for: $0.text, color: draft.color, shape: draft.shape) }
     }
@@ -32,17 +38,28 @@ struct CaptureSheet: View {
                         .listRowInsets(EdgeInsets())
                 }
 
-                Section("Vision read") {
+                Section {
                     if reads.isEmpty {
-                        Text("No text found.").foregroundStyle(.secondary)
+                        Text("No text found. You can still save the photo with a note.").foregroundStyle(.secondary)
                     }
-                    ForEach(reads.prefix(6)) { read in
-                        HStack {
-                            Text(read.text).font(.body.monospaced())
-                            Spacer()
-                            Text(String(format: "match %.2f", read.score)).font(.footnote).foregroundStyle(.secondary)
+                    ForEach(reads.prefix(10)) { read in
+                        Button {
+                            picked = read.text
+                        } label: {
+                            HStack {
+                                Text(read.text).font(.body.monospaced()).foregroundStyle(.primary)
+                                Text(draft.readings.contains(read.text) ? "photo" : "live")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                                Spacer()
+                                Text(String(format: "match %.2f", read.score)).font(.footnote).foregroundStyle(.secondary)
+                                if read.text == best?.text { Image(systemName: "checkmark") }
+                            }
                         }
                     }
+                } header: {
+                    Text("Vision read")
+                } footer: {
+                    if reads.count > 1 { Text("Tap a reading to see its shortlist.") }
                 }
 
                 Section {
@@ -98,7 +115,6 @@ struct CaptureSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(chosen == nil && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
@@ -131,7 +147,7 @@ struct CaptureSheet: View {
             date: draft.date,
             color: draft.color,
             shape: draft.shape,
-            reads: reads.map { .init(text: $0.text, score: $0.score) },
+            reads: reads.map { .init(text: $0.text, score: $0.score, live: !draft.readings.contains($0.text)) },
             reading: best?.text,
             shortlist: candidates.map { .init(group: $0.group, imprint: $0.best.imprint, score: $0.score, setID: $0.best.setID) },
             chosenRank: rank,

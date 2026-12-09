@@ -49,6 +49,8 @@ final class ReaderModel {
     let camera = Camera()
     private var history: [String] = []   // best matching reading per recent frame, "" for none
     private var recentPieces: [(text: String, at: Date)] = []   // live readings from the last ~2 s
+    private var liveLog: [String: Date] = [:]   // every live reading (and join) from the last 10 s, for the note sheet
+    private var readingAt = Date.distantPast    // when the panel's reading last had support
 
     init() {
         camera.onFrame = { [weak self] buffer in
@@ -84,15 +86,20 @@ final class ReaderModel {
         defer { capturing = false }
         paused = true
         camera.setPaused(true)
+        // What the camera saw just before the shutter: readings come and go
+        // faster than a finger, so the sheet offers them alongside the photo's.
+        let cutoff = Date().addingTimeInterval(-10)
+        let live = liveLog.filter { $0.value > cutoff }.map(\.key)
+            .map { ($0, score($0)) }.sorted { $0.1 > $1.1 }.prefix(12).map(\.0)
         guard let photo = await camera.capturePhoto() else { resume(); return }
-        await read(photo: photo)
+        await read(photo: photo, live: Array(live))
     }
 
     /// Reads a photo (taken, or chosen from the library: the simulator has no
     /// camera), shows the readings over it, and opens the note sheet. A photo
     /// gets the slower reading `pillread` uses: a grey high-contrast copy too.
     @MainActor
-    func read(photo: UIImage) async {
+    func read(photo: UIImage, live: [String] = []) async {
         paused = true
         camera.setPaused(true)
         history = []
@@ -110,7 +117,7 @@ final class ReaderModel {
         handle(lines, frame: size, steady: false)
         var seenTexts = Set<String>()
         let all = (seen.map(\.text) + readings).filter { $0.count >= 2 && seenTexts.insert($0).inserted }
-        draft = CaptureDraft(photo: UIImage(cgImage: upright), readings: all, color: color, shape: shape)
+        draft = CaptureDraft(photo: UIImage(cgImage: upright), readings: all, live: live, color: color, shape: shape)
     }
 
     /// Back to the live camera.
@@ -120,6 +127,7 @@ final class ReaderModel {
         still = nil
         history = []
         recentPieces = []
+        liveLog = [:]
         seen = []
         draft = nil
         setReading(nil)
@@ -163,13 +171,16 @@ final class ReaderModel {
         }
         // Live, Vision often reads only one line of a two-line imprint per
         // frame ("44" in one, "291" in the next). Pool the pieces seen in the
-        // last couple of seconds and try each pair joined as well.
+        // last couple of seconds (each line's other candidates too, not only
+        // its best) and try each pair joined as well.
+        let now = Date()
         if steady {
-            let now = Date()
-            for piece in seen where !recentPieces.contains(where: { $0.text == piece.text }) {
-                recentPieces.append((piece.text, now))
+            let pieces = inGuide.flatMap { $0.readings.filter { $0.count >= 2 } }
+            for piece in pieces {
+                recentPieces.removeAll { $0.text == piece }
+                recentPieces.append((piece, now))
             }
-            recentPieces = Array(recentPieces.filter { now.timeIntervalSince($0.at) < 2 }.suffix(6))
+            recentPieces = Array(recentPieces.filter { now.timeIntervalSince($0.at) < 2 }.suffix(8))
             let texts = recentPieces.map(\.text)
             for i in texts.indices {
                 for j in texts.indices where j > i {
@@ -184,12 +195,19 @@ final class ReaderModel {
         let best = options.filter { $0.1 >= PillIndex.confidentScore }
             .max(by: { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.count < $1.0.count })?.0 ?? ""
 
-        // Live frames flicker; keep the reading most frames agree on.
+        // Live frames flicker; keep the reading most frames agree on, and keep
+        // it up for five seconds after the last frame that supported it.
         if steady {
+            for (text, _) in options { liveLog[text] = now }
+            if liveLog.count > 60 { liveLog = liveLog.filter { now.timeIntervalSince($0.value) < 10 } }
             history = Array((history + [best]).suffix(6))
             let counts = Dictionary(history.filter { !$0.isEmpty }.map { ($0, 1) }, uniquingKeysWith: +)
-            if let top = counts.max(by: { $0.value < $1.value }), top.value >= 2 { setReading(top.key) }
-            else if history.allSatisfy(\.isEmpty) { setReading(nil) }
+            if let top = counts.max(by: { $0.value < $1.value }), top.value >= 2 {
+                readingAt = now
+                setReading(top.key)
+            } else if now.timeIntervalSince(readingAt) > 5 {
+                setReading(nil)
+            }
         } else {
             setReading(best.isEmpty ? nil : best)
         }
@@ -235,7 +253,8 @@ struct CaptureDraft: Identifiable {
     let id = UUID()
     let date = Date()
     let photo: UIImage
-    let readings: [String]
+    let readings: [String]       // from the photo
+    var live: [String] = []      // seen live in the seconds before it, best first
     var color: String
     var shape: String
 }

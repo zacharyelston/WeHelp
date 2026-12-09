@@ -18,6 +18,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     private var configured = false
     private var paused = false
     private var lastRun = Date.distantPast
+    private var lastBuffer: CVPixelBuffer?   // the last frame read, for when a still fails
     private let minInterval: TimeInterval = 0.25
 
     /// Nil when it started; otherwise why not.
@@ -40,26 +41,45 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     }
 
 
-    /// A full-resolution still, upright. Nil if the camera is not running.
+    /// A full-resolution still, upright. If the still fails or takes more
+    /// than five seconds, the last live frame instead, so the shutter always
+    /// gives a picture while the camera runs. Nil only if there is neither.
     func capturePhoto() async -> UIImage? {
         await withCheckedContinuation { done in
             queue.async {
-                guard self.configured, self.photoDone == nil else { return done.resume(returning: nil) }
+                guard self.configured, self.photoDone == nil else { return done.resume(returning: self.lastFrameImage()) }
                 self.photoDone = done
                 let settings = AVCapturePhotoSettings()
                 settings.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
                 settings.photoQualityPrioritization = .quality
                 self.photoOutput.capturePhoto(with: settings, delegate: self)
+                self.queue.asyncAfter(deadline: .now() + 5) { self.finishPhoto(nil) }
             }
         }
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         let image = photo.fileDataRepresentation().flatMap(UIImage.init(data:))
-        queue.async {
-            self.photoDone?.resume(returning: image)
-            self.photoDone = nil
-        }
+        queue.async { self.finishPhoto(image) }
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        // Covers a capture that failed before any photo was processed.
+        if error != nil { queue.async { self.finishPhoto(nil) } }
+    }
+
+    /// On `queue`. Resumes the waiting capture once; later calls do nothing.
+    private func finishPhoto(_ image: UIImage?) {
+        guard let done = photoDone else { return }
+        photoDone = nil
+        done.resume(returning: image ?? lastFrameImage())
+    }
+
+    /// On `queue`.
+    private func lastFrameImage() -> UIImage? {
+        guard let buffer = lastBuffer else { return nil }
+        let ci = CIImage(cvPixelBuffer: buffer)
+        return CIContext().createCGImage(ci, from: ci.extent).map { UIImage(cgImage: $0) }
     }
 
     /// A camera that switches to macro on its own where the phone has one,
@@ -124,6 +144,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
         guard !paused, Date().timeIntervalSince(lastRun) >= minInterval,
               let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         lastRun = Date()
+        lastBuffer = buffer
         onFrame?(buffer)
     }
 }

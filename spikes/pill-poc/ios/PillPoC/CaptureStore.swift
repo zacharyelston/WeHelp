@@ -6,7 +6,7 @@ import UIKit
 /// person says it really is. This is the record #287 asks for ("what Vision
 /// read, whether the right drug was in the shortlist").
 struct CaptureRecord: Codable, Identifiable {
-    struct Read: Codable { let text: String; let score: Double }
+    struct Read: Codable { let text: String; let score: Double; var live: Bool? = nil }   // live: seen by the camera before the photo
     struct Entry: Codable { let group: String; let imprint: String; let score: Double; let setID: String }
 
     let id: String               // also the folder name

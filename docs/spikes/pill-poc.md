@@ -223,7 +223,16 @@ camera screen with the readings drawn over it):
   it clears the confidence threshold, yellow when not. Pieces are also
   tried joined, for imprints on two lines: pieces seen in the same frame,
   and every pair of pieces seen in the last two seconds, since Vision often
-  reads one line per frame. On a tie the longer reading wins.
+  reads one line per frame. On a tie the longer reading wins. Pooling
+  takes each line's other candidates too, not only its best.
+- The panel keeps a reading for five seconds after the last frame that
+  supported it, instead of clearing when a frame misses.
+- Second phone run: still one line at a time on `44`/`291`. Readings came
+  and went faster than the shutter could be pressed, and the note sheet
+  would not save with no reading. Now the sheet also lists the readings
+  the camera saw in the ten seconds before the shutter (marked live; tap
+  one to see its shortlist), Save works with no reading or choice, and a
+  failed or slow still falls back to the last live frame.
 - Frames flicker, so the panel shows the reading at least two of the last
   six frames agree on, and its shortlist. Colour and shape menus narrow
   it; size is not asked. The person still confirms against the pill.
