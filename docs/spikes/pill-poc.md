@@ -292,6 +292,30 @@ and opens the note sheet with the relief picture. The record saves it as
 `photo.jpg`, the aligned average as `mean.jpg`, and `kind: movie`.
 `pillstack` runs the same combining on a folder of frames on a Mac. Not
 yet run on the phone.
+
+Camera controls (added 2026-12-08), for a stage of 1/4 inch graph paper
+on a tuna can, turned by hand under a fixed light:
+
+- The test phone is an iPhone 17e: one rear camera, so no macro lens to
+  switch to and no LiDAR. A pill gets bigger by zooming, not by moving the
+  phone closer than the lens's closest focus, which the screen shows
+  ("focus from N mm", from `minimumFocusDistance`).
+- Zoom: 1x, 2x, 3x and 5x buttons and pinch, up to 10x of the main lens.
+  Starts at 2x.
+- Tap to focus and expose on a point; the lens position, ISO and exposure
+  are shown and refreshed each second.
+- While recording, focus, exposure and white balance are held where they
+  are: the change in shading between frames is what the combining uses,
+  and auto exposure would even it out.
+- Each recording saves `angles` (each frame's turn from the middle frame,
+  in degrees, from the alignment) and `camera` (zoom, lens position, ISO,
+  exposure). With the phone and light still, the turn is the direction of
+  the light relative to the pill, which a later calibrated photometric
+  stereo could use. Photos save `camera` too.
+- ARKit was not added. Its pose is the phone's in the room; here the phone
+  is still and the stage turns, so it would report no motion, and the
+  turn comes from the paper anyway. With no LiDAR it gives no depth. It
+  also takes the camera over with fewer focus and exposure controls.
 - Frames flicker, so the panel shows the reading at least two of the last
   six frames agree on, and its shortlist. Colour and shape menus narrow
   it; size is not asked. The person still confirms against the pill.

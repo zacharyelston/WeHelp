@@ -19,6 +19,10 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     private let photoOutput = AVCapturePhotoOutput()
     private var photoDone: CheckedContinuation<UIImage?, Never>?
     private var configured = false
+    private var device: AVCaptureDevice?
+    /// Zoom factor of the main (wide) lens: 1 on a single-camera phone, the
+    /// first switch-over factor where zoom 1 is an ultra-wide.
+    private var wideFactor: CGFloat = 1
     private var paused = false
     private var recording = false
     private var lastRecord = Date.distantPast
@@ -49,6 +53,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     func setRecording(_ value: Bool) async {
         await withCheckedContinuation { done in
             queue.async {
+                self.hold(value)
                 self.recording = value
                 self.lastRecord = .distantPast
                 done.resume()
@@ -56,6 +61,91 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
         }
     }
 
+
+    /// What the camera is doing, for the screen and for a saved record.
+    struct Settings: Sendable, Codable {
+        var zoom: Double             // relative to the main lens (1 = 1x)
+        var maxZoom: Double
+        var minFocusMM: Int          // closest the lens focuses, from the device
+        var lensPosition: Double     // 0 near ... 1 far
+        var iso: Double
+        var exposureMS: Double
+        var locked: Bool             // focus, exposure and white balance held
+        var camera: String
+    }
+
+    func settings() async -> Settings? {
+        await withCheckedContinuation { done in
+            queue.async {
+                guard let d = self.device else { return done.resume(returning: nil) }
+                done.resume(returning: Settings(
+                    zoom: Double(d.videoZoomFactor / self.wideFactor),
+                    maxZoom: Double(self.maxZoomFactor(d) / self.wideFactor),
+                    minFocusMM: d.minimumFocusDistance,
+                    lensPosition: Double(d.lensPosition),
+                    iso: Double(d.iso),
+                    exposureMS: d.exposureDuration.seconds * 1000,
+                    locked: d.focusMode == .locked,
+                    camera: d.localizedName))
+            }
+        }
+    }
+
+    /// Digital zoom beyond about 10x of the main lens only enlarges pixels.
+    private func maxZoomFactor(_ d: AVCaptureDevice) -> CGFloat {
+        min(d.activeFormat.videoMaxZoomFactor, wideFactor * 10)
+    }
+
+    /// Zoom relative to the main lens (2 = 2x).
+    func setZoom(_ zoom: Double) {
+        queue.async {
+            guard let d = self.device, (try? d.lockForConfiguration()) != nil else { return }
+            d.videoZoomFactor = max(d.minAvailableVideoZoomFactor, min(self.maxZoomFactor(d), CGFloat(zoom) * self.wideFactor))
+            d.unlockForConfiguration()
+        }
+    }
+
+    /// Focus and expose on a point: normalised, in the sensor's landscape
+    /// orientation, as AVCaptureDevice wants it.
+    func focus(at point: CGPoint) {
+        queue.async {
+            guard let d = self.device, d.focusMode != .locked, (try? d.lockForConfiguration()) != nil else { return }
+            if d.isFocusPointOfInterestSupported { d.focusPointOfInterest = point }
+            if d.isFocusModeSupported(.autoFocus) { d.focusMode = .autoFocus }   // focus once on the point
+            if d.isExposurePointOfInterestSupported { d.exposurePointOfInterest = point }
+            if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+            d.unlockForConfiguration()
+        }
+    }
+
+    /// Back to focusing on the middle continuously.
+    func resetFocus() {
+        queue.async {
+            guard let d = self.device, (try? d.lockForConfiguration()) != nil else { return }
+            if d.isFocusPointOfInterestSupported { d.focusPointOfInterest = CGPoint(x: 0.5, y: 0.5) }
+            if d.isExposurePointOfInterestSupported { d.exposurePointOfInterest = CGPoint(x: 0.5, y: 0.5) }
+            if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
+            if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+            d.unlockForConfiguration()
+        }
+    }
+
+    /// While recording, hold focus, exposure and white balance where they
+    /// are: the change in shading between frames is the signal, and auto
+    /// exposure would even it out. Released after.
+    private func hold(_ on: Bool) {
+        guard let d = device, (try? d.lockForConfiguration()) != nil else { return }
+        if on {
+            if d.isFocusModeSupported(.locked) { d.focusMode = .locked }
+            if d.isExposureModeSupported(.locked) { d.exposureMode = .locked }
+            if d.isWhiteBalanceModeSupported(.locked) { d.whiteBalanceMode = .locked }
+        } else {
+            if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
+            if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+            if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { d.whiteBalanceMode = .continuousAutoWhiteBalance }
+        }
+        d.unlockForConfiguration()
+    }
 
     /// A full-resolution still, upright. If the still fails or takes more
     /// than five seconds, the last live frame instead, so the shutter always
@@ -149,9 +239,12 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
             // phone, zoom 1 is the ultra-wide; the wide starts at the first
             // switch-over factor.
             let wide = device.virtualDeviceSwitchOverVideoZoomFactors.first.map { CGFloat(truncating: $0) } ?? 1
+            wideFactor = wide
             device.videoZoomFactor = min(wide * 2, device.activeFormat.videoMaxZoomFactor)
+            device.isSubjectAreaChangeMonitoringEnabled = false
             device.unlockForConfiguration()
         }
+        self.device = device
         configured = true
         return nil
     }

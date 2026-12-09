@@ -164,7 +164,9 @@ struct CaptureSheet: View {
             index: model.index?.source ?? "",
             kind: draft.frames == nil ? nil : "movie",
             frames: draft.frames,
-            extras: draft.extras.isEmpty ? nil : draft.extras.keys.sorted()
+            extras: draft.extras.isEmpty ? nil : draft.extras.keys.sorted(),
+            angles: draft.angles,
+            camera: draft.camera
         )
         do {
             try model.store.save(record, photo: draft.photo, extras: draft.extras)

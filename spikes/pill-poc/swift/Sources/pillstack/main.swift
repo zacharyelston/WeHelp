@@ -53,6 +53,7 @@ func writePNG(_ image: CGImage, _ name: String) {
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 writePNG(result.relief, "relief.png")
 writePNG(result.mean, "mean.png")
+print("turn per frame (degrees):", result.angles.map { String(format: "%.1f", $0) }.joined(separator: " "))
 print("reads (Vision):", ImprintReading.readings(in: result.relief).prefix(6).joined(separator: ", "))
 #else
 print("pillstack needs Vision and Core Image (macOS).")

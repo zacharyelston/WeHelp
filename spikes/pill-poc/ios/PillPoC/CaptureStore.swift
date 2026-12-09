@@ -24,6 +24,8 @@ struct CaptureRecord: Codable, Identifiable {
     var kind: String? = nil      // "movie" for a recording combined into a relief picture; nil for a photo
     var frames: Int? = nil       // movie: frames combined
     var extras: [String]? = nil  // movie: other pictures saved beside photo.jpg (mean.jpg)
+    var angles: [Double]? = nil  // movie: each frame's turn from the middle one, degrees (LightStack)
+    var camera: Camera.Settings? = nil   // zoom, focus and exposure when taken
 }
 
 /// Saved tests, in the app's Documents folder: captures/<id>/photo.jpg and

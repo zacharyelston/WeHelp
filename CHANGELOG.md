@@ -41,7 +41,9 @@ All notable changes to WeHelp are documented here. Format follows
   ones. A record button films the pill while the stage turns under a
   fixed light, lines the frames up and combines them into one relief
   picture where stamped imprints stand out (`pillstack` does the same on a
-  Mac). NLM's C3PI image set is measured as a test source: 43,544
+  Mac). Zoom buttons and pinch, tap to focus, focus and exposure held
+  while recording; each recording saves the stage's turn per frame and
+  the camera settings. NLM's C3PI image set is measured as a test source: 43,544
   consumer-grade photos with true imprints, covering 10% of today's pill
   appearances.
   Not tested on photos or physical pills (`spikes/pill-poc/`,

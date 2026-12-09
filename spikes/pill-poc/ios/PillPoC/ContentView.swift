@@ -11,14 +11,38 @@ struct ContentView: View {
     /// has none). Held in memory and never saved by this app.
     @State private var photoItem: PhotosPickerItem?
     @State private var showingSaved = false
+    @State private var pinchStart: Double?
 
     var body: some View {
         ZStack {
             GeometryReader { geo in
                 ZStack {
                     background(size: geo.size)
-                    overlay(size: geo.size)
+                    overlay(size: geo.size).allowsHitTesting(false)
+                    if let mark = model.focusMark {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(.yellow, lineWidth: 2)
+                            .frame(width: 70, height: 70)
+                            .position(mark)
+                            .allowsHitTesting(false)
+                    }
                 }
+                .contentShape(Rectangle())
+                // Tap to focus there; pinch to zoom.
+                .onTapGesture(coordinateSpace: .local) { point in
+                    model.focus(at: point, viewSize: geo.size)
+                }
+                .gesture(
+                    MagnifyGesture()
+                        .onChanged { value in
+                            if pinchStart == nil { pinchStart = model.zoom }
+                            model.setZoom((pinchStart ?? model.zoom) * value.magnification)
+                        }
+                        .onEnded { _ in
+                            pinchStart = nil
+                            Task { await model.refreshSettings() }
+                        }
+                )
             }
             .ignoresSafeArea()
 
@@ -28,6 +52,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     topBar
                     Spacer(minLength: 0)
+                    if model.still == nil && model.cameraError == nil { zoomBar }
                     bottomPanel
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -158,6 +183,43 @@ struct ContentView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(.ultraThinMaterial, in: Capsule())
+    }
+
+    /// Zoom presets, the current zoom, and what the lens is doing. A pill
+    /// needs the lens at its closest focus or further, so zoom rather than
+    /// moving the phone in.
+    private var zoomBar: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                ForEach([1.0, 2.0, 3.0, 5.0], id: \.self) { z in
+                    Button {
+                        model.setZoom(z)
+                        Task { await model.refreshSettings() }
+                    } label: {
+                        Text(abs(model.zoom - z) < 0.05 ? String(format: "%.1f×", model.zoom) : "\(Int(z))×")
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .frame(minWidth: 40, minHeight: 30)
+                            .foregroundStyle(abs(model.zoom - z) < 0.05 ? .yellow : .white)
+                            .background(.black.opacity(0.45), in: Capsule())
+                    }
+                    .disabled(model.recording || (model.settings.map { z > $0.maxZoom + 0.01 } ?? false))
+                }
+                if ![1.0, 2.0, 3.0, 5.0].contains(where: { abs(model.zoom - $0) < 0.05 }) {
+                    Text(String(format: "%.1f×", model.zoom))
+                        .font(.footnote.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.yellow)
+                }
+            }
+            if let s = model.settings {
+                Text(String(format: "focus from %d mm · lens %.2f%@ · ISO %.0f · %.1f ms", s.minFocusMM, s.lensPosition,
+                            s.locked ? " held" : "", s.iso, s.exposureMS))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(.black.opacity(0.45), in: Capsule())
+            }
+        }
+        .padding(.bottom, 6)
     }
 
     private var bottomPanel: some View {

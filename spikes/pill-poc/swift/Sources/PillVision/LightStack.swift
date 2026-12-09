@@ -35,6 +35,11 @@ public enum LightStack {
         public let mean: CGImage
         public let used: Int
         public let total: Int
+        /// For each frame used, in order: how far it is turned from the middle
+        /// frame, in degrees, anticlockwise as seen on screen. With the phone
+        /// and light still and the stage turning, this is the direction the
+        /// light came from relative to the pill, less a constant.
+        public let angles: [Double]
     }
 
     /// `frames` are 8-bit grey, all the same size, in time order. Nil when
@@ -62,6 +67,7 @@ public enum LightStack {
 
         let extent = CGRect(x: 0, y: 0, width: w, height: h)
         var reliefs: [[UInt8]] = []
+        var angles: [Double] = []
         var sum = [Float](repeating: 0, count: w * h)
         for (n, frame) in frames.enumerated() {
             defer { done += 1; progress?(Double(done) / steps) }
@@ -75,6 +81,8 @@ public enum LightStack {
             // Pixels the warp left empty would read as black: fill from the
             // reference so they do not spread.
             aligned = aligned.composited(over: CIImage(cgImage: ref))
+            // Core Image's y axis points up, so this is anticlockwise on screen.
+            angles.append(Double(atan2(m.columns.0.y, m.columns.0.x)) * 180 / .pi)
             var grey = [UInt8](repeating: 0, count: w * h)
             ctx.render(aligned, toBitmap: &grey, rowBytes: w, bounds: extent, format: .R8, colorSpace: nil)
             for i in 0..<grey.count { sum[i] += Float(grey[i]) }
@@ -94,7 +102,7 @@ public enum LightStack {
         }
         guard let reliefImage = greyImage(stretch(spread), w: w, h: h),
               let meanImage = greyImage(stretch(sum.map { $0 / Float(count) }), w: w, h: h) else { return nil }
-        return Result(relief: reliefImage, mean: meanImage, used: count, total: frames.count)
+        return Result(relief: reliefImage, mean: meanImage, used: count, total: frames.count, angles: angles)
     }
 
     /// The transform that lays `floating` over `reference`, in Core Image

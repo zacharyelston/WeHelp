@@ -50,6 +50,12 @@ final class ReaderModel {
     private(set) var combining: Double?
     static let maxRecordSeconds = 9.0
     private let recorder = FrameRecorder()
+    /// Zoom relative to the main lens, as last set or read.
+    private(set) var zoom = 2.0
+    private(set) var settings: Camera.Settings?
+    /// Where the person last tapped to focus, in view points; cleared after a moment.
+    private(set) var focusMark: CGPoint?
+    private var settingsAt = Date.distantPast
     /// A photo waiting for its note; the note sheet is open while this is set.
     var draft: CaptureDraft?
     let store = CaptureStore()
@@ -92,6 +98,7 @@ final class ReaderModel {
         Task { @MainActor in
             await self.load()
             self.cameraError = await self.camera.start()
+            await self.refreshSettings()
         }
     }
 
@@ -123,6 +130,7 @@ final class ReaderModel {
             .map { ($0, score($0)) }.sorted { $0.1 > $1.1 }.prefix(12).map(\.0)
         guard let photo = await camera.capturePhoto() else { resume(); return }
         await read(photo: photo, live: Array(live))
+        draft?.camera = settings
     }
 
     /// Reads a photo (taken, or chosen from the library: the simulator has no
@@ -184,6 +192,7 @@ final class ReaderModel {
         setReading(nil)
         recording = true
         await camera.setRecording(true)
+        await refreshSettings()
         let started = Date()
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(Self.maxRecordSeconds))
@@ -198,6 +207,7 @@ final class ReaderModel {
         await camera.setRecording(false)
         paused = true
         camera.setPaused(true)
+        let held = settings
         let (frames, size) = recorder.take()
         guard frames.count >= 8 else {
             resume()
@@ -232,7 +242,10 @@ final class ReaderModel {
             setReading(best)
         }
         draft = CaptureDraft(photo: UIImage(cgImage: relief), readings: all, model: model,
-                             frames: result.used, extras: ["mean.jpg": UIImage(cgImage: mean)], color: color, shape: shape)
+                             frames: result.used, extras: ["mean.jpg": UIImage(cgImage: mean)],
+                             angles: result.angles.map { ($0 * 10).rounded() / 10 }, camera: held,
+                             color: color, shape: shape)
+        await refreshSettings()
     }
 
     /// The rows of a frame kept while recording: the full width, from a bit
@@ -249,6 +262,38 @@ final class ReaderModel {
     private static func inverted(_ image: CGImage) -> CGImage? {
         let ci = CIImage(cgImage: image).applyingFilter("CIColorInvert")
         return ciContext.createCGImage(ci, from: ci.extent)
+    }
+
+    @MainActor
+    func refreshSettings() async {
+        settings = await camera.settings()
+        if let z = settings?.zoom { zoom = z }
+    }
+
+    @MainActor
+    func setZoom(_ value: Double) {
+        let top = settings?.maxZoom ?? 10
+        zoom = max(1, min(top, value))
+        camera.setZoom(zoom)
+    }
+
+    /// Tap to focus: `point` in a view of `viewSize` showing the frame filled.
+    @MainActor
+    func focus(at point: CGPoint, viewSize: CGSize) {
+        guard !recording, still == nil, viewSize.width > 0 else { return }
+        let frame = frameSize == .zero ? viewSize : frameSize
+        let scale = max(viewSize.width / frame.width, viewSize.height / frame.height)
+        let shown = CGSize(width: frame.width * scale, height: frame.height * scale)
+        let nx = (point.x - (viewSize.width - shown.width) / 2) / shown.width
+        let ny = (point.y - (viewSize.height - shown.height) / 2) / shown.height
+        // Upright portrait frame to the back camera's landscape sensor.
+        camera.focus(at: CGPoint(x: min(max(ny, 0), 1), y: min(max(1 - nx, 0), 1)))
+        focusMark = point
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.2))
+            if focusMark == point { focusMark = nil }
+            await refreshSettings()
+        }
     }
 
     /// Back to the live camera.
@@ -329,6 +374,11 @@ final class ReaderModel {
         let best = options.filter { $0.1 >= PillIndex.confidentScore }
             .max(by: { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.count < $1.0.count })?.0 ?? ""
 
+        // The lens moves as it focuses: show where it is about once a second.
+        if steady, now.timeIntervalSince(settingsAt) > 1 {
+            settingsAt = now
+            Task { @MainActor in await refreshSettings() }
+        }
         // Live frames flicker; keep the reading most frames agree on, and keep
         // it up for five seconds after the last frame that supported it.
         if steady {
@@ -449,6 +499,8 @@ struct CaptureDraft: Identifiable {
     var model: [String] = []     // read from the photo by the on-device model
     var frames: Int? = nil       // a recording: frames combined into `photo`
     var extras: [String: UIImage] = [:]   // saved beside the photo
+    var angles: [Double]? = nil  // a recording: each frame's turn, degrees
+    var camera: Camera.Settings? = nil
     var color: String
     var shape: String
 }
