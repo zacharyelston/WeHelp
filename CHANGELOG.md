@@ -31,8 +31,8 @@ All notable changes to WeHelp are documented here. Format follows
   character missing when size is known. A Swift port of the search gives
   the same answers as the Python one (411 of 411 queries) from a 2.5 MB
   in-memory index, and an iPhone app adds Apple Vision to suggest the
-  imprint from a photo; the app is written but not yet compiled or run
-  (#287). NLM's C3PI image set is measured as a test source: 43,544
+  imprint from a photo; the app and the Vision code compile on macOS but
+  have not been run (#287). NLM's C3PI image set is measured as a test source: 43,544
   consumer-grade photos with true imprints, covering 10% of today's pill
   appearances.
   Not tested on photos or physical pills (`spikes/pill-poc/`,

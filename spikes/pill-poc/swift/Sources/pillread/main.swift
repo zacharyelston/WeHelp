@@ -10,7 +10,7 @@ import PillVision
 // whether one part of it was read, and whether the true imprint reached the
 // top five after the readings were matched against the index.
 //
-// NOT YET COMPILED OR RUN: written without a Mac (#278).
+// Compiles on macOS (Xcode 27.2); not yet run on photos (#287).
 
 #if canImport(Vision) && canImport(CoreImage)
 

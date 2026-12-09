@@ -65,9 +65,9 @@ camera, but "Choose a photo" works there). Type an imprint, or take a photo
 and move and scale it until the pill fills the square. The app suggests what
 Vision read; correct it against the pill.
 
-**The app has not been compiled or run.** It was written without a Mac.
-The search library it uses is tested (2b); the screens and the Vision code
-are not. Expect to fix small build errors.
+**The app compiles but has not been run.** It builds for the simulator
+with Xcode 27.2. The search library it uses is tested (2b); the screens
+and the Vision code are not.
 
 ## 3. Score Apple Vision on labelled photos (Mac)
 
@@ -84,8 +84,8 @@ swift run -c release pillread ../ios/PillPoC/pills.tsv ~/c3pi-sample --crop 0.5 
 
 `pillread` prints, per imprint type and rating: exact reads, reads of at
 least one part, and how often the true imprint reached the top five after
-matching against the index. Try several `--crop` values. **`pillread` has
-not been compiled or run**; it needs macOS.
+matching against the index. Try several `--crop` values. **`pillread` compiles
+on macOS but has not been run on photos.**
 
 The photos are for evaluation only. Keep them out of the repository.
 

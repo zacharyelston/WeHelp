@@ -160,8 +160,8 @@ Written 2026-12-09 to test the on-device idea.
 |---|---|---|
 | `swift/` `PillSearch` library | The same search in plain Swift, over an in-memory index loaded from a tab-separated file. No database and no dependencies | Built and tested on Linux with Swift 6.0.3 |
 | `swift/` `pillsearch` command | Search, timing, and a check against the Python answers | Built and run |
-| `swift/` `PillVision` library and `pillread` command | The Vision reading shared by the app and a Mac command that scores it on labelled photos | **Written, not compiled or run**; on Linux they build to an empty module and a "needs macOS" message |
-| `ios/` `PillPoC` app | A form like the web one, plus "take a photo": Apple Vision reads the image on the device, and each reading is ranked by how well it matches a real imprint | **Written, not compiled or run** (no Mac was available) |
+| `swift/` `PillVision` library and `pillread` command | The Vision reading shared by the app and a Mac command that scores it on labelled photos | **Compiles on macOS** (Xcode 27.2); not run on photos. On Linux they build to an empty module and a "needs macOS" message |
+| `ios/` `PillPoC` app | A form like the web one, plus "take a photo": Apple Vision reads the image on the device, and each reading is ranked by how well it matches a real imprint | **Compiles** for the simulator with Xcode 27.2; not run |
 
 Measured for the library:
 

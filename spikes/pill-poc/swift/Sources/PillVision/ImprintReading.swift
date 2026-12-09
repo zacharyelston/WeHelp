@@ -9,7 +9,7 @@ import PillSearch
 // it would "correct" codes such as L484; lighting is not flattened, because a
 // debossed imprint is only visible as shading.
 //
-// NOT YET COMPILED OR RUN: written without a Mac (#278).
+// Compiles on macOS (Xcode 27.2); not yet run on photos (#287).
 
 #if canImport(Vision) && canImport(CoreImage)
 import CoreGraphics
