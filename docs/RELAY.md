@@ -143,7 +143,7 @@ bin/wehelp-relay serve
 | `relay_list_interval` | `1m` | |
 | `relay_apns_key` | (empty = push off) | The app publisher's APNs `.p8` key, mode 600, held only on the Relay (#7) |
 | `relay_apns_key_id`, `relay_apns_team` | | Key ID and team ID from the Apple developer account |
-| `relay_apns_topic` | `com.zacelston.wehelp` | The app's bundle ID |
+| `relay_apns_topic` | `net.orryx.wehelp` | The app's bundle ID |
 | `relay_site_addr` | `:8444` | HTTPS listener for practice websites (#97); empty = off |
 | `relay_site_public_url` | (empty) | e.g. `https://192.168.1.20:8444`; told to offices so staff see the full link |
 | `relay_site_cert`, `relay_site_key` | (empty = the Relay TLS cert) | A real certificate for the site listener; key mode 600 |

@@ -1,6 +1,6 @@
 name: WeHelp
 options:
-  bundleIdPrefix: com.zacelston.wehelp
+  bundleIdPrefix: net.orryx.wehelp
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -72,7 +72,7 @@ targets:
         aps-environment: development
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.zacelston.wehelp
+        PRODUCT_BUNDLE_IDENTIFIER: net.orryx.wehelp
         DEVELOPMENT_TEAM: WZYFJ8TSWD
         CODE_SIGN_STYLE: Automatic
         SWIFT_VERSION: "6.0"

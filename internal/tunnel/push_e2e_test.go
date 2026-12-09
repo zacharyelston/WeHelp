@@ -42,7 +42,7 @@ func TestPushThroughRelay(t *testing.T) {
 	srv.StartTLS()
 	t.Cleanup(srv.Close)
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	apns := relay.NewAPNs(key, "KID", "TEAM", "com.zacelston.wehelp")
+	apns := relay.NewAPNs(key, "KID", "TEAM", "net.orryx.wehelp")
 	apns.Client = srv.Client()
 	apns.Hosts = map[string]string{"sandbox": srv.URL, "production": srv.URL}
 
