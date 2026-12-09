@@ -25,7 +25,9 @@ struct CaptureRecord: Codable, Identifiable {
     var frames: Int? = nil       // combined: frames or photos used for the relief picture in photo.jpg
     var extras: [String]? = nil  // other pictures beside photo.jpg: mean.jpg and still.jpg, or photo2.jpg
     var angles: [Double]? = nil  // combined: each frame's turn from the middle one, degrees (LightStack)
-    var media: MediaInfo? = nil  // what was picked
+    var media: MediaInfo? = nil  // what was picked or taken (of the front, when both sides)
+    var camera: Camera.Settings? = nil   // the app's camera: zoom, focus, exposure
+    var sides: [String: SideRecord]? = nil   // front and/or back: where each came from and what was read on it
 }
 
 /// Saved tests, in the app's Documents folder: captures/<id>/photo.jpg and

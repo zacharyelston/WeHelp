@@ -8,10 +8,13 @@ import PillVision
 import SwiftUI
 import UIKit
 
-/// Reads pills from photos and movies the person picks from their library,
-/// taken with the Camera app: it already has the zoom, focus, exposure and
-/// steadiness this app's own camera lacked. Finds the pill, reads it with
-/// Vision and the on-device model, and opens the note sheet.
+/// One test of one pill, front and back. Each side comes from the app's
+/// camera (CameraModel) or from photos and movies the person picks from
+/// their library, taken with the Camera app (it has the zoom, focus and
+/// steadiness the app's camera lacks). Library media: the pill is found and
+/// read with Vision and the on-device model. When both sides are read, the
+/// note sheet also tries each front reading joined to each back reading
+/// ("J;44"), which is how the index stores two-sided imprints.
 ///
 /// - One photo: the square round the pill is read.
 /// - Two photos: each is read.
@@ -30,13 +33,74 @@ final class ReaderModel {
 
     private(set) var index: PillIndex?
     private(set) var loadError: String?
-    /// What is being done, while picked media are read.
+    enum Side: String, CaseIterable, Identifiable {
+        case front, back
+        var id: String { rawValue }
+        var title: String { rawValue.capitalized }
+    }
+
+    /// What is being done, while picked media are read, and for which side.
     private(set) var status: String?
     private(set) var progress: Double?
     private(set) var problem: String?
-    /// A reading waiting for its note; the note sheet is open while set.
+    private(set) var busySide: Side?
+    private(set) var problemSide: Side?
+    /// Each side once read, from the camera or the library.
+    private(set) var sides: [Side: CaptureDraft] = [:]
+    /// The submission waiting for its note; the note sheet is open while set.
     var draft: CaptureDraft?
     let store = CaptureStore()
+    /// A side just read from the library, before it is filed under its side.
+    @ObservationIgnored private var pending: CaptureDraft?
+
+    func set(_ side: Side, _ read: CaptureDraft) {
+        sides[side] = read
+        problem = nil
+    }
+
+    func clear(_ side: Side) { sides[side] = nil }
+
+    /// After a save: start the next pill.
+    func saved() { sides = [:] }
+
+    /// The best reading of a side, for its card.
+    func best(of side: Side) -> ScoredRead? {
+        guard let d = sides[side] else { return nil }
+        return ranked(Self.unique(d.model + d.readings + d.live), color: color, shape: shape).first
+    }
+
+    /// Opens the note sheet for whatever sides are read. With both, the
+    /// front is the main photo, the back is saved beside it, and the top
+    /// readings of each are tried joined.
+    func review() {
+        guard let first = sides[.front] ?? sides[.back] else { return }
+        guard let front = sides[.front], let back = sides[.back] else {
+            var only = first
+            only.sideOf = Dictionary(Self.unique(first.model + first.readings + first.live).map { ($0, sides[.front] == nil ? "back" : "front") },
+                                     uniquingKeysWith: { a, _ in a })
+            only.sides = [(sides[.front] == nil ? "back" : "front"): SideRecord(first)]
+            draft = only
+            return
+        }
+        func top(_ d: CaptureDraft) -> [String] {
+            ranked(Self.unique(d.model + d.readings + d.live), color: color, shape: shape).prefix(3).map(\.text)
+        }
+        var joined: [String] = []
+        for a in top(front) { for b in top(back) where a != b { joined.append("\(a);\(b)") } }
+        var sideOf: [String: String] = [:]
+        for t in front.model + front.readings + front.live { sideOf[t] = "front" }
+        for t in back.model + back.readings + back.live { sideOf[t] = sideOf[t] == nil ? "back" : "both" }
+        for t in joined where sideOf[t] == nil { sideOf[t] = "front;back" }
+        var extras = front.extras
+        extras["back.jpg"] = back.photo
+        for (name, image) in back.extras { extras["back-" + name] = image }
+        draft = CaptureDraft(photo: front.photo, readings: Self.unique(front.readings + back.readings),
+                             live: Self.unique(front.live + back.live), model: Self.unique(front.model + back.model),
+                             frames: front.frames, extras: extras, angles: front.angles, media: front.media,
+                             camera: front.camera, backPhoto: back.photo, joined: joined, sideOf: sideOf,
+                             sides: ["front": SideRecord(front), "back": SideRecord(back)],
+                             color: color, shape: shape)
+    }
 
     init() {
         Task { @MainActor in await self.load() }
@@ -57,12 +121,17 @@ final class ReaderModel {
 
     // MARK: Picked media
 
+    /// Reads picked photos or a movie as one side.
     @MainActor
-    func open(_ items: [PhotosPickerItem]) async {
+    func open(_ items: [PhotosPickerItem], side: Side) async {
         guard status == nil, !items.isEmpty else { return }
         problem = nil
         progress = nil
-        defer { status = nil; progress = nil }
+        busySide = side
+        problemSide = side
+        defer { status = nil; progress = nil; busySide = nil }
+        pending = nil
+        defer { if let read = pending { pending = nil; set(side, read) } }
         if let movie = items.first(where: { $0.supportedContentTypes.contains { $0.conforms(to: .movie) } }) {
             status = "Opening the movie…"
             guard let file = try? await movie.loadTransferable(type: MovieFile.self) else {
@@ -110,9 +179,9 @@ final class ReaderModel {
         }
         var extras: [String: UIImage] = [:]
         for (i, square) in squares.enumerated().dropFirst() { extras["photo\(i + 1).jpg"] = UIImage(cgImage: square) }
-        draft = CaptureDraft(photo: UIImage(cgImage: squares[0]), readings: Self.unique(visionReads), model: Self.unique(modelReads),
+        pending = CaptureDraft(photo: UIImage(cgImage: squares[0]), readings: Self.unique(visionReads), model: Self.unique(modelReads),
                              extras: extras, media: MediaInfo(kind: photos.count == 1 ? "photo" : "photos", count: photos.count,
-                                                             size: [photos[0].width, photos[0].height]),
+                                                             size: [photos[0].width, photos[0].height], from: "library"),
                              color: color, shape: shape)
     }
 
@@ -151,11 +220,11 @@ final class ReaderModel {
                 model += m
             }
         }
-        draft = CaptureDraft(photo: UIImage(cgImage: relief), readings: Self.unique(vision), model: Self.unique(model),
+        pending = CaptureDraft(photo: UIImage(cgImage: relief), readings: Self.unique(vision), model: Self.unique(model),
                              frames: output.used,
                              extras: ["mean.jpg": UIImage(cgImage: mean), "still.jpg": UIImage(cgImage: still)],
                              angles: output.angles.map { ($0 * 10).rounded() / 10 },
-                             media: MediaInfo(kind: kind, count: output.total, size: [frames[0].width, frames[0].height]),
+                             media: MediaInfo(kind: kind, count: output.total, size: [frames[0].width, frames[0].height], from: "library"),
                              color: color, shape: shape)
     }
 
@@ -245,6 +314,23 @@ struct MediaInfo: Codable, Sendable {
     var kind: String      // photo, photos or movie
     var count: Int        // photos, or frames taken from the movie
     var size: [Int]       // width, height of each picture or frame as read
+    var from: String? = nil   // camera (this app's) or library
+}
+
+/// One side of a submission, for the saved record.
+struct SideRecord: Codable, Sendable {
+    var media: MediaInfo?
+    var frames: Int?
+    var angles: [Double]?
+    var camera: Camera.Settings?
+    var vision: [String]
+    var model: [String]
+    var live: [String]
+
+    init(_ d: CaptureDraft) {
+        media = d.media; frames = d.frames; angles = d.angles; camera = d.camera
+        vision = d.readings; model = d.model; live = d.live
+    }
 }
 
 /// A reading with how well it matches a real imprint, 0...1.
@@ -254,18 +340,24 @@ struct ScoredRead: Identifiable {
     var id: String { text }
 }
 
-/// A picture waiting for the person's note.
+/// One side, read; or, from `review()`, a whole submission waiting for the
+/// person's note.
 struct CaptureDraft: Identifiable {
     let id = UUID()
     let date = Date()
     let photo: UIImage           // the pill square, or the relief picture when combined
     let readings: [String]       // Vision
-    var live: [String] = []      // not used since the app's own camera went; kept for the sheet
+    var live: [String] = []      // the app's camera: seen live in the seconds before the photo
     var model: [String] = []     // the on-device model
     var frames: Int? = nil       // combined: frames or photos used
     var extras: [String: UIImage] = [:]   // saved beside the photo
     var angles: [Double]? = nil  // combined: each frame's turn, degrees
     var media: MediaInfo? = nil
+    var camera: Camera.Settings? = nil    // the app's camera: zoom, focus, exposure
+    var backPhoto: UIImage? = nil         // a submission with both sides
+    var joined: [String] = []             // front readings joined to back ones, "J;44"
+    var sideOf: [String: String] = [:]    // reading → front, back, both or front;back
+    var sides: [String: SideRecord]? = nil
     var color: String
     var shape: String
 }

@@ -61,10 +61,22 @@ open PillPoC.xcodeproj
 ```
 
 Choose your team under Signing, then run on an iPhone (use the Release
-configuration: combining frames is about ten times slower in Debug). The
-app has no camera of its own. Take the pictures with the Camera app, which
-already does focus, exposure, zoom and stabilisation better, then press
-"Choose photos or a movie":
+configuration: combining frames is about ten times slower in Debug). One
+test is one pill, with a **Front** and a **Back** card (leave the back out
+if it is blank). Each side comes from either source:
+
+- **Camera:** the app's own camera, as before: each piece of text Vision
+  reads live is boxed over the picture, zoom buttons and pinch, tap to
+  focus. The round button takes a photo; the red one records while the
+  stage turns under a fixed light (focus, exposure and white balance held)
+  and combines the frames.
+- **Library:** photos or a movie taken with the Camera app, which has
+  better focus, exposure and stabilisation. The app finds the pill in them.
+
+"Note this pill" opens the sheet. With both sides read, it also tries each
+of the top front readings joined to each of the top back ones (`J;44`),
+which is how the index stores two-sided imprints. What the library path
+does with what is picked:
 
 - **One or two photos:** the app finds the pill, crops round it, and reads
   each photo with Vision and, with Apple Intelligence on (iOS 27), the
@@ -84,8 +96,10 @@ does the same combining and prints what Vision reads.
 
 Tap the right drug (or "Not in the list"), add a
 note, and save. Each test is a folder on the phone, `captures/<time>/`,
-holding `photo.jpg` and `record.json`: the readings, the shortlist, the
-place of the right drug and the note. The list button shows them with a
+holding `photo.jpg` (the front), `back.jpg` when there is a back, and
+`record.json`: the readings with the side each came from, the shortlist,
+the place of the right drug, the note, and per side where the pictures came
+from (camera or library) and what was read on it. The list button shows them with a
 tally. The folder is in the Files app (On My iPhone, Pill PoC) and in
 Finder when the phone is connected, to copy to a Mac. Do not photograph a
 patient's medicine, and keep the photos out of the repository.
@@ -132,6 +146,6 @@ The photos are for evaluation only. Keep them out of the repository.
 | `c3pi_stats.py` | Counts what the C3PI image set holds and how much of the index it covers |
 | `c3pi_sample.py` | Downloads a labelled, balanced sample of consumer-grade pill photos |
 | `swift/` | `PillSearch` library, `pillsearch` command, unit tests; `PillVision` library and `pillread` command (macOS) |
-| `ios/` | `PillPoC` app: reads photos or a movie picked from the library, combines frames for stamped imprints, and shows a shortlist |
+| `ios/` | `PillPoC` app: front and back of a pill from its camera or the photo library, combines frames for stamped imprints, and shows a shortlist |
 
 Source: National Library of Medicine (RxNorm, DailyMed).

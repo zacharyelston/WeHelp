@@ -215,5 +215,29 @@ public enum LightStack {
                        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0),
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
+
+    /// An 8-bit grey copy of the square `rect` (top-left origin, pixels) of
+    /// a camera frame's luma plane: what `combine` takes. Copies, so the
+    /// camera's buffer goes back to its pool at once.
+    public static func greyCrop(_ buffer: CVPixelBuffer, rect: CGRect) -> CGImage? {
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        let planar = CVPixelBufferIsPlanar(buffer)
+        guard let base = planar ? CVPixelBufferGetBaseAddressOfPlane(buffer, 0) : CVPixelBufferGetBaseAddress(buffer),
+              planar else { return nil }   // luma plane of 420 YpCbCr frames only
+        let rowBytes = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0)
+        let bw = CVPixelBufferGetWidthOfPlane(buffer, 0), bh = CVPixelBufferGetHeightOfPlane(buffer, 0)
+        let r = rect.integral.intersection(CGRect(x: 0, y: 0, width: bw, height: bh))
+        let x0 = Int(r.minX), y0 = Int(r.minY), w = Int(r.width), h = Int(r.height)
+        guard w > 0, h > 0 else { return nil }
+        var bytes = [UInt8](repeating: 0, count: w * h)
+        let src = base.assumingMemoryBound(to: UInt8.self)
+        bytes.withUnsafeMutableBufferPointer { dst in
+            for y in 0..<h {
+                memcpy(dst.baseAddress! + y * w, src + (y0 + y) * rowBytes + x0, w)
+            }
+        }
+        return greyImage(bytes, w: w, h: h)
+    }
 }
 #endif

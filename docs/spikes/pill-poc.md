@@ -163,7 +163,7 @@ Written 2026-12-09 to test the on-device idea.
 | `swift/` `PillSearch` library | The same search in plain Swift, over an in-memory index loaded from a tab-separated file. No database and no dependencies | Built and tested on Linux with Swift 6.0.3 |
 | `swift/` `pillsearch` command | Search, timing, and a check against the Python answers | Built and run |
 | `swift/` `PillVision` library and `pillread` command | The Vision reading shared by the app and a Mac command that scores it on labelled photos | **Compiles on macOS** (Xcode 27.2); not run on photos. On Linux they build to an empty module and a "needs macOS" message |
-| `ios/` `PillPoC` app | Photos or a movie picked from the library (taken with the Camera app): finds the pill, combines frames for stamped imprints, reads with Apple Vision and the on-device model, ranks each reading by how well it matches a real imprint, and shows the shortlist | Earlier camera versions run on an iPhone 17e; the library version runs in the simulator and is installed on the phone |
+| `ios/` `PillPoC` app | Front and back of one pill, each from the app's camera (live readings, photo, record) or from photos or a movie picked from the library: finds the pill, combines frames for stamped imprints, reads with Apple Vision and the on-device model, joins front and back readings, ranks each reading by how well it matches a real imprint, and shows the shortlist | Camera runs on an iPhone 17e; library and front/back run in the simulator and are installed on the phone |
 
 Measured for the library:
 
@@ -284,15 +284,23 @@ tablet, combined on the Mac:
   stamped imprints in fixed pharmacy and factory machines, and a moving
   phone flash is used to image paintings; no handheld pill reader found.
 
-Pictures from the library instead of the app's camera (changed
-2026-12-08). The app had its own camera screen, then a record button,
-zoom, tap to focus, and focus, exposure and white balance held while
-recording. On a stage of 1/4 inch graph paper on a tuna can, turned by
-hand, the stage jiggled and white balance was hard to manage, and the
-built-in Camera app already does focus, exposure, zoom and stabilisation
-better. So the app's camera is gone (and with it the camera permission
-and the live overlay); the person takes photos or a movie with the Camera
-app and picks them:
+Pictures from the library as well as the app's camera, front and back
+(2026-12-08). On a stage of 1/4 inch graph paper on a tuna can, turned by
+hand, the stage jiggled and white balance was hard to manage with the
+app's camera, and the built-in Camera app already does focus, exposure,
+zoom and stabilisation better. The app's camera stays (live readings,
+zoom, focus, photo and record buttons); the library is a second source.
+One test is now one pill with a front and a back, each from either
+source. With both sides read, the note sheet also tries each of the top
+three front readings joined to each of the top three back ones
+(`front;back`), the form the index stores two-sided imprints in. Each
+reading in the sheet and the record says which side it came from. The
+record keeps `photo.jpg` (front) and `back.jpg`, and per side where the
+pictures came from (`camera` or `library`), the camera settings, frames,
+turn angles and readings. Tested in the simulator with two saved photos:
+both sides read, the joined readings listed and saved.
+
+Library pictures:
 
 - The pill is found with Vision's objectness saliency on the middle frame
   (boxes over half the picture are dropped; the one nearest the centre is
@@ -323,6 +331,24 @@ app and picks them:
   is still and the stage turns, and the turn comes from the paper anyway.
   The iPhone 17e has no LiDAR.
 - Not yet run on the phone with the person's own Camera-app movies.
+
+Fourth phone run, with the app's camera (four tests, 2026-12-08):
+
+- `J` over `44`, photo: the model read `J; 44`; trazodone 100 mg, the
+  right drug, was second to fexofenadine 180 mg (same imprint; colour and
+  shape were not set).
+- Recording with the stage turned about ±30°: lining up failed (the
+  aligned average shows the grid at many angles). Graph paper repeats, so
+  a large turn lets frames snap to the wrong square. Recordings now
+  advise about 20° either way; registering on whole frames, or marks on
+  the stage that do not repeat, would allow more.
+- A smaller turn of the same pill: strokes show in the relief but were
+  not read.
+- `MINOXIDIL` round the edge, `2½`, photo at 5x: nothing read in the
+  camera's fixed square; the same photo through the library path (square
+  round the pill it finds) gave `NOXID; 2½` from the model, which matches
+  no imprint well (0.45). The camera's photo does not use the pill finder
+  yet.
 
 Recording tests (added 2026-12-08, for the 20 real pills #287 asks for):
 

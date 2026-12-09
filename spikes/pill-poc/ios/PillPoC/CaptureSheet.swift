@@ -18,7 +18,7 @@ struct CaptureSheet: View {
     /// Photo and live readings together, best match first.
     private var reads: [ScoredRead] {
         var seen = Set<String>()
-        let all = (draft.model + draft.readings + draft.live).filter { seen.insert($0).inserted }
+        let all = (draft.joined + draft.model + draft.readings + draft.live).filter { seen.insert($0).inserted }
         return model.ranked(all, color: draft.color, shape: draft.shape)
     }
     private var best: ScoredRead? { reads.first { $0.text == picked } ?? reads.first }
@@ -30,12 +30,18 @@ struct CaptureSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Image(uiImage: draft.photo)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 260)
-                        .frame(maxWidth: .infinity)
-                        .listRowInsets(EdgeInsets())
+                    HStack(spacing: 4) {
+                        ForEach([draft.photo] + (draft.backPhoto.map { [$0] } ?? []), id: \.self) { image in
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxHeight: 260)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .listRowInsets(EdgeInsets())
+                } footer: {
+                    if draft.backPhoto != nil { Text("Front, back. Readings marked front;back join one of each.") }
                 }
 
                 Section {
@@ -123,9 +129,12 @@ struct CaptureSheet: View {
         }
     }
 
-    /// Where a reading came from: the model or Vision on the photo, or Vision live.
+    /// Where a reading came from: the model or Vision on the photo, Vision
+    /// live, or one reading of each side joined; and which side.
     private func source(_ text: String) -> String {
-        draft.model.contains(text) ? "model" : draft.readings.contains(text) ? "vision" : "live"
+        if draft.joined.contains(text) { return "front;back" }
+        let how = draft.model.contains(text) ? "model" : draft.readings.contains(text) ? "vision" : "live"
+        return [draft.sideOf[text], how].compactMap { $0 }.joined(separator: " ")
     }
 
     private func choiceRow(place: Int, candidate: Candidate) -> some View {
@@ -155,7 +164,7 @@ struct CaptureSheet: View {
             date: draft.date,
             color: draft.color,
             shape: draft.shape,
-            reads: reads.map { .init(text: $0.text, score: $0.score, live: source($0.text) == "live", source: source($0.text)) },
+            reads: reads.map { .init(text: $0.text, score: $0.score, live: source($0.text).hasSuffix("live"), source: source($0.text)) },
             reading: best?.text,
             shortlist: candidates.map { .init(group: $0.group, imprint: $0.best.imprint, score: $0.score, setID: $0.best.setID) },
             chosenRank: rank,
@@ -166,10 +175,13 @@ struct CaptureSheet: View {
             frames: draft.frames,
             extras: draft.extras.isEmpty ? nil : draft.extras.keys.sorted(),
             angles: draft.angles,
-            media: draft.media
+            media: draft.media,
+            camera: draft.camera,
+            sides: draft.sides
         )
         do {
             try model.store.save(record, photo: draft.photo, extras: draft.extras)
+            model.saved()
             dismiss()
         } catch {
             saveError = "Not saved: \(error.localizedDescription)"
@@ -225,7 +237,7 @@ struct CapturesList: View {
             .overlay {
                 if store.records.isEmpty {
                     ContentUnavailableView("No saved pills", systemImage: "pills",
-                                           description: Text("Take a photo with the round button, then save a note."))
+                                           description: Text("Read the front, and the back if it has marks, then save a note."))
                 }
             }
             .navigationTitle("Saved")

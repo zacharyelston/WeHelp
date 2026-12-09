@@ -38,9 +38,11 @@ All notable changes to WeHelp are documented here. Format follows
   as `29` and came sixth. Vision's text reader misses stamped two-line and curved
   imprints, so the app also asks Apple's on-device model (iOS 27) to read
   the pill; on six test photos it read five, Vision none of the two-line
-  ones. The app now has no camera of its own: the person takes photos or
-  a movie with the Camera app and picks them. The app finds the pill, and
-  for a movie (stage turning under a fixed light) or three or more photos
+  ones. A test is one pill, front and back, each side from the app's
+  camera (live readings, zoom, focus, photo, or a recording while the
+  stage turns) or from photos or a movie picked from the library; front
+  and back readings are also tried joined. For a movie (stage turning
+  under a fixed light) or three or more photos, the app finds the pill,
   lines the frames up on graph paper and combines them into one relief
   picture where stamped imprints stand out (`pillstack` does the same on a
   Mac, 3.8 s for an 8 s movie). Each record saves the stage's turn per
