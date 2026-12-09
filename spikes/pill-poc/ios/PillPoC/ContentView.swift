@@ -199,11 +199,6 @@ struct ContentView: View {
                 }
                 .frame(maxHeight: 180)
             }
-
-            Text("Proof of concept. Appearance does not confirm contents. Poison Control: 1-800-222-1222. "
-                 + "Source: NLM (\(model.index?.source ?? "index not loaded")).")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
         }
         .padding()
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))

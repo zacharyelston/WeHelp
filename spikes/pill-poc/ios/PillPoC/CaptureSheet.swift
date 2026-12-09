@@ -85,7 +85,7 @@ struct CaptureSheet: View {
                 }
 
                 Section {
-                    Text("Saved on this phone only (Files app: On My iPhone, Pill PoC). Do not photograph a patient's medicine.")
+                    Text("Saved on this phone only (Files app: On My iPhone, Pill PoC).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

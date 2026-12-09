@@ -234,8 +234,9 @@ Recording tests (added 2026-12-08, for the 20 real pills #287 asks for):
   with DailyMed set IDs, the place of the right drug, the note, the index
   file). Visible in the Files app and Finder for copying to a Mac. The list
   in the app tallies first place, top five, and not in the list.
-- These are test photos of the tester's own pills, not patient data; the
-  sheet says not to photograph a patient's medicine.
+- These are test photos of the tester's own pills, not patient data.
+- The app carries no safety notice or Poison Control number: it is a
+  proof of concept for the team, not for the public.
 
 Whether Vision reads real imprints at all is still the open question
 (#278). This app is the tool for answering it.
