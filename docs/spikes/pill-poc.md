@@ -261,6 +261,37 @@ middle) when the shutter is pressed, and about one live frame every two
 seconds. Readings in the note sheet are marked model, photo or live. It
 runs on the phone; nothing leaves it. Needs Apple Intelligence on; the
 sheet says when the model was not used. Not yet timed on the phone.
+
+Light from several directions (added 2026-12-08). A stamped imprint shows
+only as shading, so one picture under one light loses strokes that face
+the light. A hand-held 8 s video with a torch moved round an `L484`
+tablet, combined on the Mac:
+
+- Frames are aligned on the paper with Vision's homographic registration,
+  neighbour to neighbour and chained to the middle frame, then once more
+  straight to it. Registering far-apart frames directly fails on grid
+  paper (it repeats, so frames snap to the wrong square), and registering
+  on the pill's square alone drifted; the full width of the frame round the
+  square works.
+- Per pixel, the spread (85th minus 15th percentile) of each frame's local
+  relief (frame minus its blur). Stroke walls are lit in some frames and in
+  shadow in others; flat surface is not. Min and max, and uncalibrated
+  photometric stereo (principal components of the shading), were worse.
+- The spread image reads `L484` with Vision and with the model; 117 frames
+  take 5.5 s on the Mac. `L484` was already readable in single frames, so
+  this is not yet a test on the pills Vision fails.
+- Prior art (docs/LIT_REVIEW.md): several lights are the known way to read
+  stamped imprints in fixed pharmacy and factory machines, and a moving
+  phone flash is used to image paintings; no handheld pill reader found.
+
+The app's red record button does this: keep the phone and light still and
+turn the stage (or move the light). It keeps up to ten frames a second for
+up to 9 s (the full width round the square, grey, about 1 MB each),
+combines them on the phone, reads the square with Vision and the model,
+and opens the note sheet with the relief picture. The record saves it as
+`photo.jpg`, the aligned average as `mean.jpg`, and `kind: movie`.
+`pillstack` runs the same combining on a folder of frames on a Mac. Not
+yet run on the phone.
 - Frames flicker, so the panel shows the reading at least two of the last
   six frames agree on, and its shortlist. Colour and shape menus narrow
   it; size is not asked. The person still confirms against the pill.

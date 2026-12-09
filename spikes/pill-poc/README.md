@@ -74,6 +74,13 @@ seconds before the shutter, since live readings come and go; tap any
 reading to see its shortlist. With Apple Intelligence on (iOS 27), the
 on-device model also reads the photo, and one live frame every two
 seconds: it reads stamped two-line and curved imprints that Vision misses.
+The red button records instead: keep the phone and light still and turn
+the stage slowly (or move the light round the pill) for up to 9 s. The app
+lines the frames up and combines them into one picture where a stamped
+imprint shows as bright strokes, then reads that and opens the same sheet.
+On a Mac, `swift run -c release pillstack <frames dir> <x> <y> <w> <h> <out>`
+does the same on a folder of frames.
+
 Tap the right drug (or "Not in the list"), add a
 note, and save. Each test is a folder on the phone, `captures/<time>/`,
 holding `photo.jpg` and `record.json`: the readings, the shortlist, the
