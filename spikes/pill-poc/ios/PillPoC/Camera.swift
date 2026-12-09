@@ -29,6 +29,48 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
     private var lastRun = Date.distantPast
     private var lastBuffer: CVPixelBuffer?   // the last frame read, for when a still fails
     private let minInterval: TimeInterval = 0.25
+    private var watchers: [NSObjectProtocol] = []
+
+    /// Called on the main queue when the camera stops by itself (another
+    /// session took it, the phone ran hot, an error) with why, and with nil
+    /// when it runs again. The camera restarts itself where it can.
+    var onProblem: ((String?) -> Void)?
+
+    private func watchSession() {
+        guard watchers.isEmpty else { return }
+        let centre = NotificationCenter.default
+        watchers.append(centre.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: .main) { [weak self] note in
+            let raw = note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
+            let reason = raw.flatMap(AVCaptureSession.InterruptionReason.init(rawValue:))
+            let why: String
+            switch reason {
+            case .videoDeviceInUseByAnotherClient: why = "another camera session took the camera"
+            case .videoDeviceNotAvailableDueToSystemPressure: why = "the phone is too hot"
+            case .videoDeviceNotAvailableWithMultipleForegroundApps: why = "another app is in front"
+            case .videoDeviceNotAvailableInBackground: why = "the app went to the background"
+            default: why = "reason \(raw.map(String.init) ?? "unknown")"
+            }
+            self?.onProblem?("Camera stopped: \(why).")
+        })
+        watchers.append(centre.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: .main) { [weak self] _ in
+            self?.onProblem?(nil)
+            self?.restart()
+        })
+        watchers.append(centre.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] note in
+            let error = note.userInfo?[AVCaptureSessionErrorKey] as? AVError
+            self?.onProblem?("Camera error \(error.map { String($0.code.rawValue) } ?? "?"); restarting.")
+            self?.restart()
+        })
+    }
+
+    private func restart() {
+        queue.async {
+            guard self.configured, !self.session.isRunning else { return }
+            self.session.startRunning()
+            let running = self.session.isRunning
+            DispatchQueue.main.async { if running { self.onProblem?(nil) } }
+        }
+    }
 
     /// Nil when it started; otherwise why not.
     func start() async -> String? {
@@ -39,7 +81,10 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCa
         return await withCheckedContinuation { done in
             queue.async {
                 let error = self.configure()
-                if error == nil { self.session.startRunning() }
+                if error == nil {
+                    self.watchSession()
+                    self.session.startRunning()
+                }
                 done.resume(returning: error)
             }
         }

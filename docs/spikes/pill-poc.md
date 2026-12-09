@@ -332,6 +332,17 @@ Library pictures:
   The iPhone 17e has no LiDAR.
 - Not yet run on the phone with the person's own Camera-app movies.
 
+Camera froze after a match (reported 2026-12-08): the live picture
+stopped and stayed stopped until the camera screen was closed. Likely
+cause, found in the code: the camera screen's model started a camera
+session in its initialiser, and SwiftUI builds that screen's view again
+each time the screen under it redraws (keeping only the first model), so
+each rebuild opened another session on the same camera and took it from
+the one on screen. The camera now starts when the screen appears, once.
+It also restarts itself after an interruption or error and shows why it
+stopped (another session, heat, background). Installed; not yet
+confirmed on the phone.
+
 Overhead USB camera (2026-12-08): an EMEET PIXY webcam hangs straight
 down over the stage, which now holds four pills and a printed square
 marker. `pixygrab` saves its frames on the Mac; `pixyread` reads each pill

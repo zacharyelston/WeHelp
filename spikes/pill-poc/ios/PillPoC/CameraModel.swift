@@ -33,6 +33,8 @@ final class CameraModel {
 
     let index: PillIndex?
     private(set) var cameraError: String?
+    /// Why the camera stopped by itself, while it is stopped.
+    private(set) var cameraNotice: String?
     private(set) var frameSize: CGSize = .zero
     private(set) var seen: [SeenText] = []
     private(set) var reading: String?
@@ -84,6 +86,7 @@ final class CameraModel {
                 }
             }
         }
+        camera.onProblem = { [weak self] why in self?.cameraNotice = why }
         camera.onRecordFrame = { [weak self] buffer in
             // On the camera queue: copy the band round the guide square, grey.
             guard let self else { return }
@@ -93,16 +96,27 @@ final class CameraModel {
                 Task { @MainActor in self.recordedFrames = n }
             }
         }
-        Task { @MainActor in
-            self.cameraError = await self.camera.start()
-            await self.refreshSettings()
-        }
     }
+
+    /// Starts the camera; call when the camera screen appears. Not in init:
+    /// SwiftUI builds the screen's view (and so a model) again each time the
+    /// screen under it redraws, keeping only the first. A model that started
+    /// a session in init opened a second session on the same camera, which
+    /// took it from the one on screen: the picture froze until closed.
+    @MainActor
+    func start() async {
+        guard !started else { return }
+        started = true
+        cameraError = await camera.start()
+        await refreshSettings()
+    }
+    @ObservationIgnored private var started = false
 
     /// When the camera screen closes.
     func stop() {
         camera.onFrame = nil
         camera.onRecordFrame = nil
+        camera.onProblem = nil
         camera.stop()
     }
 

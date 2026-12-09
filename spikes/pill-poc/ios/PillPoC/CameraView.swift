@@ -75,6 +75,7 @@ struct CameraView: View {
             onTaken(draft)
             dismiss()
         }
+        .task { await model.start() }
         .onDisappear { model.stop() }
     }
 
@@ -160,7 +161,7 @@ struct CameraView: View {
                 Button { dismiss() } label: { chip(nil, icon: "xmark") }
                     .accessibilityLabel("Close the camera")
             }
-            if let message = model.still == nil ? model.cameraError : nil {
+            if let message = model.still == nil ? (model.cameraError ?? model.cameraNotice) : nil {
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(.white)
