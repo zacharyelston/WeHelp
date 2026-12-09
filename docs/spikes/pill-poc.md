@@ -340,8 +340,8 @@ each time the screen under it redraws (keeping only the first model), so
 each rebuild opened another session on the same camera and took it from
 the one on screen. The camera now starts when the screen appears, once.
 It also restarts itself after an interruption or error and shows why it
-stopped (another session, heat, background). Installed; not yet
-confirmed on the phone.
+stopped (another session, heat, background). Confirmed on the
+phone: no freeze after a match.
 
 Overhead USB camera (2026-12-08): an EMEET PIXY webcam hangs straight
 down over the stage, which now holds four pills and a printed square
