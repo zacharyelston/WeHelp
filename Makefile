@@ -1,6 +1,6 @@
 BIN := bin/wehelpd
 
-.PHONY: build test test-js vet run migrate db-migrate seed compose-up compose-down ios ios-build clean \
+.PHONY: build test test-js vet run migrate db-migrate seed compose-up compose-down ios ios-build ios-testflight clean \
 	registry-db registry-migrate registry-run \
 	appliance-up appliance-down appliance-status appliance-install-login appliance-stop-for-reboot
 
@@ -77,6 +77,10 @@ ios-build:
 	xcodebuild -project ios/WeHelp.xcodeproj -scheme WeHelp \
 		-destination 'generic/platform=iOS Simulator' \
 		CODE_SIGNING_ALLOWED=NO build
+
+# Release archive, release check, upload to TestFlight (ios/testflight.sh).
+ios-testflight:
+	ios/testflight.sh
 
 clean:
 	rm -rf bin ios/WeHelp.xcodeproj
