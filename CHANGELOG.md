@@ -24,6 +24,11 @@ All notable changes to WeHelp are documented here. Format follows
 - **Denser tables and cards,** so more fits on screen.
 
 ### Added
+- The pill proof-of-concept app is named Pill-Z on screen, and carries the
+  statement NLM asks products using RxNorm data to show. The write-up
+  records NLM's terms for using the data in an app: the prescribable
+  subset is public domain with no licence
+  (`docs/spikes/pill-poc.md`, "Can the data be used in a free app?").
 - Pill search proof of concept (epic #281): a throwaway Python index and
   search over RxNorm's public file, with a local web form. On 1,000
   over-the-counter products, the right drug was in the top five 99.9% of

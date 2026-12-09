@@ -115,7 +115,7 @@ holding `photo.jpg` (the front), `back.jpg` when there is a back, and
 `record.json`: the readings with the side each came from, the shortlist,
 the place of the right drug, the note, and per side where the pictures came
 from (camera or library) and what was read on it. The list button shows them with a
-tally. The folder is in the Files app (On My iPhone, Pill PoC) and in
+tally. The folder is in the Files app (On My iPhone, Pill-Z) and in
 Finder when the phone is connected, to copy to a Mac. Do not photograph a
 patient's medicine, and keep the photos out of the repository.
 

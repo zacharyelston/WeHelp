@@ -467,6 +467,61 @@ What follows:
 In the one photo viewed, the pill fills about a sixth of the frame width,
 so `pillread` has a `--crop` option to keep the centre of the picture.
 
+## Can the data be used in a free app?
+
+Read at the source on 2026-12-09. This is a reading of NLM's published
+terms, not legal advice; NLM itself says it gives none.
+
+The app (named Pill-Z from 2026-12-09) bundles one thing: an index built
+from RxNorm Current Prescribable Content.
+
+| Question | What NLM says |
+|---|---|
+| Is a licence needed? | No. "The National Library of Medicine provides this subset without any licensing restrictions." "No license required; public domain." |
+| What is in it? | RxNorm's own names and codes, and the FDA structured product label data (`MTHSPL`), which is where imprint, colour, shape and size come from. No proprietary sources; those are only in the full release, which needs a UMLS licence and is not used here |
+| May it be redistributed in a product? | Yes. "Public domain information may be freely distributed and copied within and outside the U.S." Nothing in the terms separates free from paid products |
+
+What NLM asks in return (RxNorm Terms of Service):
+
+- Carry this statement: "This product uses publicly available data
+  courtesy of the U.S. National Library of Medicine (NLM), National
+  Institutes of Health, Department of Health and Human Services; NLM is
+  not responsible for the product and does not endorse or recommend this
+  or any other product." It is now on the app's first screen.
+- Do not use the NLM name or logo with the app, or imply that NLM
+  endorses it.
+- Keep the redistributed data current, or "make known in a clear and
+  conspicuous manner" that it may not be the most current. The app says
+  so; it should also show the release date of its index, and be rebuilt
+  when RxNorm updates (monthly).
+
+Points the terms do not settle:
+
+- **Label content comes from manufacturers.** NLM's copyright page warns
+  that its sites also hold non-government material that may be
+  copyrighted. The app uses facts from the labels (imprint, colour,
+  shape, size, strength, labeler), not label text or pictures, and links
+  to DailyMed for the label itself. Do not copy label text or images
+  into the app without checking further.
+- **Brand names are trade marks.** Showing "Tylenol" as the name of a
+  product is ordinary reference use. Do not use brand names or logos in
+  the app's icon, name or store listing.
+- **Accuracy is not warranted.** DailyMed notes that "in use" labelling
+  "may not have been verified by FDA" and that NLM does not review label
+  content. The app needs its own notice that appearance does not confirm
+  contents.
+- **C3PI photos are not covered by any of this.** Their licence is still
+  unverified; they are used for testing only and are not in the app.
+- **An online reader for older phones** (proposed 2026-12-09, for phones
+  without the on-device model) is a different question: it is about the
+  service's terms and about a photo leaving the phone, not about this
+  data.
+
+Sources: <https://www.nlm.nih.gov/research/umls/rxnorm/docs/prescribe.html>,
+<https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html>,
+<https://www.nlm.nih.gov/web_policies.html>,
+<https://dailymed.nlm.nih.gov/dailymed/about-dailymed.cfm>.
+
 ## Limits
 
 - No physical pills and no photos. The damaged imprints are simulated; how

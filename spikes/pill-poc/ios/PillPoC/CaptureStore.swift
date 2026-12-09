@@ -31,7 +31,7 @@ struct CaptureRecord: Codable, Identifiable {
 }
 
 /// Saved tests, in the app's Documents folder: captures/<id>/photo.jpg and
-/// record.json. The folder shows in the Files app (On My iPhone, Pill PoC),
+/// record.json. The folder shows in the Files app (On My iPhone, Pill-Z),
 /// so it can be copied to a Mac. Nothing is sent anywhere.
 @Observable
 final class CaptureStore {

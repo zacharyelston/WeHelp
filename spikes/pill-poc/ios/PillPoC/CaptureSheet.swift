@@ -112,7 +112,7 @@ struct CaptureSheet: View {
                 }
 
                 Section {
-                    Text("Saved on this phone only (Files app: On My iPhone, Pill PoC).")
+                    Text("Saved on this phone only (Files app: On My iPhone, Pill-Z).")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

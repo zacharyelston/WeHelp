@@ -46,8 +46,18 @@ struct ContentView: View {
                     tip("photo.on.rectangle", "Library: one or two photos, or for a stamped imprint a movie or three or more photos with the light from different sides.")
                     tip("squareshape.split.2x2", "Keep graph paper under the pill and in view when combining frames, and turn the stage slowly and not far: about 20° either way.")
                 }
+
+                // NLM asks any product that uses RxNorm data to carry this
+                // statement, and to say when its copy may not be current
+                // (RxNorm Terms of Service; docs/spikes/pill-poc.md).
+                Section("About the data") {
+                    Text("This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.")
+                    Text("The drug list is a copy of RxNorm Current Prescribable Content built into this version of the app. It may not reflect the most current data available from NLM, and it does not include most vitamins and supplements.")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
-            .navigationTitle("Pill PoC")
+            .navigationTitle("Pill-Z")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingSaved = true } label: {

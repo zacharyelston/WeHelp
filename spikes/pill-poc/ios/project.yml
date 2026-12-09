@@ -28,14 +28,14 @@ targets:
     info:
       path: PillPoC/Info.plist
       properties:
-        CFBundleDisplayName: Pill PoC
+        CFBundleDisplayName: Pill-Z
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         # Saved test photos and notes show in the Files app and in Finder,
         # so they can be copied to a Mac.
         UIFileSharingEnabled: true
-        NSCameraUsageDescription: "Pill PoC reads what is printed on a pill with the camera. Pictures stay on this device unless you save a test."
+        NSCameraUsageDescription: "Pill-Z reads what is printed on a pill with the camera. Pictures stay on this device unless you save a test."
         LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
