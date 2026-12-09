@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import ImageIO
 import Observation
@@ -51,6 +52,10 @@ final class ReaderModel {
     private var recentPieces: [(text: String, at: Date)] = []   // live readings from the last ~2 s
     private var liveLog: [String: Date] = [:]   // every live reading (and join) from the last 10 s, for the note sheet
     private var readingAt = Date.distantPast    // when the panel's reading last had support
+    /// The on-device model's last live reading. Slower than Vision (about a
+    /// second), so it runs on one frame every two seconds at most.
+    private var modelReading: (text: String, at: Date)?
+    private let modelGate = ModelGate()
 
     init() {
         camera.onFrame = { [weak self] buffer in
@@ -58,6 +63,15 @@ final class ReaderModel {
             let lines = ImprintReading.lines(in: buffer)
             let size = CGSize(width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer))
             Task { @MainActor in self?.handle(lines, frame: size) }
+            // Vision misses stamped two-line and curved imprints; now and then
+            // ask the on-device model about the guide square of this frame.
+            if let self, self.modelGate.start(every: 2), let square = Self.guideImage(buffer, size: size) {
+                Task {
+                    let text = await ModelReader.read(square)
+                    self.modelGate.finish()
+                    await MainActor.run { if let text { self.modelReading = (text, Date()) } }
+                }
+            }
         }
         Task { @MainActor in
             await self.load()
@@ -104,6 +118,7 @@ final class ReaderModel {
         camera.setPaused(true)
         history = []
         recentPieces = []
+        modelReading = nil
         guard let upright = photo.upright() else { resume(); return }
         still = UIImage(cgImage: upright)
         let size = CGSize(width: upright.width, height: upright.height)
@@ -114,10 +129,30 @@ final class ReaderModel {
             let inGuide = upright.cropping(to: crop) ?? upright
             return (ImprintReading.lines(in: upright), ImprintReading.readings(in: inGuide))
         }.value
+        // The on-device model on the guide square, and on its middle: on the
+        // test photos the tighter crop read curved text better.
+        let model = await Self.modelReadings(upright, guide: guide)
         handle(lines, frame: size, steady: false)
         var seenTexts = Set<String>()
         let all = (seen.map(\.text) + readings).filter { $0.count >= 2 && seenTexts.insert($0).inserted }
-        draft = CaptureDraft(photo: UIImage(cgImage: upright), readings: all, live: live, color: color, shape: shape)
+        draft = CaptureDraft(photo: UIImage(cgImage: upright), readings: all, live: live, model: model, color: color, shape: shape)
+        if let best = (model + all).max(by: { score($0) < score($1) }), score(best) >= PillIndex.confidentScore {
+            setReading(best)
+        }
+    }
+
+    private static func modelReadings(_ image: CGImage, guide: CGRect) async -> [String] {
+        let w = CGFloat(image.width), h = CGFloat(image.height)
+        let square = CGRect(x: guide.minX * w, y: guide.minY * h, width: guide.width * w, height: guide.height * h).integral
+        let middle = CGRect(x: square.minX + square.width / 4, y: square.minY + square.height / 6,
+                            width: square.width / 2, height: square.height / 2).integral
+        var out: [String] = []
+        for rect in [square, middle] {
+            if let crop = image.cropping(to: rect), let text = await ModelReader.read(crop), !out.contains(text) {
+                out.append(text)
+            }
+        }
+        return out
     }
 
     /// Back to the live camera.
@@ -163,17 +198,20 @@ final class ReaderModel {
 
         // Lines or halves of one imprint ("44" over "329") read as separate
         // pieces; also try them joined. The search accepts either order.
+        let now = Date()
         var options = seen.map { ($0.text, $0.score) }
         if (2...4).contains(seen.count) {
             let ordered = seen.sorted { abs($0.box.midY - $1.box.midY) > 0.02 ? $0.box.midY < $1.box.midY : $0.box.minX < $1.box.minX }
             let joined = ordered.map(\.text).joined()
             options.append((joined, score(joined)))
         }
+        if steady, let m = modelReading, now.timeIntervalSince(m.at) < 4, !options.contains(where: { $0.0 == m.text }) {
+            options.append((m.text, score(m.text)))
+        }
         // Live, Vision often reads only one line of a two-line imprint per
         // frame ("44" in one, "291" in the next). Pool the pieces seen in the
         // last couple of seconds (each line's other candidates too, not only
         // its best) and try each pair joined as well.
-        let now = Date()
         if steady {
             let pieces = inGuide.flatMap { $0.readings.filter { $0.count >= 2 } }
             for piece in pieces {
@@ -234,10 +272,43 @@ final class ReaderModel {
 
     /// A square, 60% of the frame's narrower side, centred a little above the
     /// middle so the shortlist panel does not cover it. Normalised, top-left.
-    private func guideRect(for frame: CGSize) -> CGRect {
+    private func guideRect(for frame: CGSize) -> CGRect { Self.guideRect(for: frame) }
+
+    /// The guide square of a live frame as an image, for the model.
+    private static func guideImage(_ buffer: CVPixelBuffer, size: CGSize) -> CGImage? {
+        let g = guideRect(for: size)
+        // Core Image's origin is bottom-left; the guide's is top-left.
+        let rect = CGRect(x: g.minX * size.width, y: (1 - g.maxY) * size.height,
+                          width: g.width * size.width, height: g.height * size.height).integral
+        let image = CIImage(cvPixelBuffer: buffer).cropped(to: rect)
+        return ciContext.createCGImage(image, from: rect)
+    }
+    private static let ciContext = CIContext()
+
+    private static func guideRect(for frame: CGSize) -> CGRect {
         let side = min(frame.width, frame.height) * 0.6
         let w = side / frame.width, h = side / frame.height
         return CGRect(x: (1 - w) / 2, y: max(0, 0.36 - h / 2), width: w, height: h)
+    }
+}
+
+/// Lets one model request run at a time, at most once per interval.
+/// Called from the camera queue and from tasks, hence the lock.
+final class ModelGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var busy = false
+    private var last = Date.distantPast
+
+    func start(every interval: TimeInterval) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard !busy, Date().timeIntervalSince(last) >= interval, ModelReader.unavailableReason == nil else { return false }
+        busy = true
+        last = Date()
+        return true
+    }
+
+    func finish() {
+        lock.lock(); busy = false; lock.unlock()
     }
 }
 
@@ -255,6 +326,7 @@ struct CaptureDraft: Identifiable {
     let photo: UIImage
     let readings: [String]       // from the photo
     var live: [String] = []      // seen live in the seconds before it, best first
+    var model: [String] = []     // read from the photo by the on-device model
     var color: String
     var shape: String
 }

@@ -18,7 +18,7 @@ struct CaptureSheet: View {
     /// Photo and live readings together, best match first.
     private var reads: [ScoredRead] {
         var seen = Set<String>()
-        let all = (draft.readings + draft.live).filter { seen.insert($0).inserted }
+        let all = (draft.model + draft.readings + draft.live).filter { seen.insert($0).inserted }
         return model.ranked(all, color: draft.color, shape: draft.shape)
     }
     private var best: ScoredRead? { reads.first { $0.text == picked } ?? reads.first }
@@ -48,7 +48,7 @@ struct CaptureSheet: View {
                         } label: {
                             HStack {
                                 Text(read.text).font(.body.monospaced()).foregroundStyle(.primary)
-                                Text(draft.readings.contains(read.text) ? "photo" : "live")
+                                Text(source(read.text))
                                     .font(.caption2).foregroundStyle(.secondary)
                                 Spacer()
                                 Text(String(format: "match %.2f", read.score)).font(.footnote).foregroundStyle(.secondary)
@@ -57,9 +57,12 @@ struct CaptureSheet: View {
                         }
                     }
                 } header: {
-                    Text("Vision read")
+                    Text("Read")
                 } footer: {
-                    if reads.count > 1 { Text("Tap a reading to see its shortlist.") }
+                    VStack(alignment: .leading, spacing: 4) {
+                        if reads.count > 1 { Text("Tap a reading to see its shortlist.") }
+                        if let reason = ModelReader.unavailableReason { Text("On-device model not used: \(reason)") }
+                    }
                 }
 
                 Section {
@@ -120,6 +123,11 @@ struct CaptureSheet: View {
         }
     }
 
+    /// Where a reading came from: the model or Vision on the photo, or Vision live.
+    private func source(_ text: String) -> String {
+        draft.model.contains(text) ? "model" : draft.readings.contains(text) ? "photo" : "live"
+    }
+
     private func choiceRow(place: Int, candidate: Candidate) -> some View {
         Button {
             chosen = candidate.group
@@ -147,7 +155,7 @@ struct CaptureSheet: View {
             date: draft.date,
             color: draft.color,
             shape: draft.shape,
-            reads: reads.map { .init(text: $0.text, score: $0.score, live: !draft.readings.contains($0.text)) },
+            reads: reads.map { .init(text: $0.text, score: $0.score, live: source($0.text) == "live", source: source($0.text)) },
             reading: best?.text,
             shortlist: candidates.map { .init(group: $0.group, imprint: $0.best.imprint, score: $0.score, setID: $0.best.setID) },
             chosenRank: rank,

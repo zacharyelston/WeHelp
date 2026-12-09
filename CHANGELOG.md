@@ -35,7 +35,10 @@ All notable changes to WeHelp are documented here. Format follows
   typing). A photo button records a test on the phone: the photo, what was
   read, the shortlist, which drug it really was and a note, for scoring
   Vision on real pills (#287). First phone run: a 200 mg ibuprofen was read
-  as `29` and came sixth. NLM's C3PI image set is measured as a test source: 43,544
+  as `29` and came sixth. Vision's text reader misses stamped two-line and curved
+  imprints, so the app also asks Apple's on-device model (iOS 27) to read
+  the pill; on six test photos it read five, Vision none of the two-line
+  ones. NLM's C3PI image set is measured as a test source: 43,544
   consumer-grade photos with true imprints, covering 10% of today's pill
   appearances.
   Not tested on photos or physical pills (`spikes/pill-poc/`,

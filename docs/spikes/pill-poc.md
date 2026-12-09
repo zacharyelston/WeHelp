@@ -233,6 +233,34 @@ camera screen with the readings drawn over it):
   the camera saw in the ten seconds before the shutter (marked live; tap
   one to see its shortlist), Save works with no reading or choice, and a
   failed or slow still falls back to the last live frame.
+
+Third phone run: six saved photos, read again on the Mac (2026-12-08).
+The photos are sharp; the reader is the problem. Apple's text readers
+(`VNRecognizeTextRequest`, the newer `RecognizeTextRequest` and
+`RecognizeDocumentsRequest`) read one line of a stamped imprint at best,
+whatever the crop, zoom, rotation or filter (contrast, unsharp, high-pass,
+edges):
+
+| Pill | Vision | On-device model (iOS/macOS 27) |
+|---|---|---|
+| `L484` (two photos) | `1484`, `184`, `484` | `L484`, `L484` |
+| `44` over `291` (two photos) | `291`, nothing | `44;291`, `4 4;291` |
+| `J` over `44` | nothing, `21 21` | `J;4 4` |
+| `MINOXIDIL` round the edge, `2½` | nothing | `AMOXICILLIN 250 MG` (made up); tighter crop `NOXID;2 1/2` |
+
+Apple's on-device foundation model takes images from iOS 27
+(`Attachment(cgImage)` in a `LanguageModelSession`). Asked only to report
+the marks, it read five of six in about a second each on the Mac, and its
+readings put the right drug first (`44;291` → ibuprofen 200 mg; `J;44` →
+trazodone 100 mg or fexofenadine 180 mg, which differ in shape and
+colour). It also invented a drug name once, so it is one more candidate
+matched against the index, never the answer on its own.
+
+The app now asks the model about the photo (the guide square and its
+middle) when the shutter is pressed, and about one live frame every two
+seconds. Readings in the note sheet are marked model, photo or live. It
+runs on the phone; nothing leaves it. Needs Apple Intelligence on; the
+sheet says when the model was not used. Not yet timed on the phone.
 - Frames flicker, so the panel shows the reading at least two of the last
   six frames agree on, and its shortlist. Colour and shape menus narrow
   it; size is not asked. The person still confirms against the pill.
