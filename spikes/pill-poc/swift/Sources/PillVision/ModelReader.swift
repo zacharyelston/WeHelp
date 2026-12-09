@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
-#if canImport(FoundationModels)
+// Xcode 26 ships FoundationModels, but image attachments require the Xcode 27 SDK.
+#if compiler(>=6.4) && canImport(FoundationModels)
 import FoundationModels
 #endif
 
@@ -14,7 +15,7 @@ import FoundationModels
 public enum ModelReader {
     /// Nil when the model can be used; otherwise why not, for the note sheet.
     public static var unavailableReason: String? {
-        #if canImport(FoundationModels)
+        #if compiler(>=6.4) && canImport(FoundationModels)
         if #available(iOS 27.0, macOS 27.0, *) {
             let model = SystemLanguageModel.default
             switch model.availability {
@@ -24,8 +25,10 @@ public enum ModelReader {
                 return "Apple Intelligence is not available (\(reason))."
             }
         }
-        #endif
         return "Reading with the on-device model needs iOS 27 or macOS 27."
+        #else
+        return "This build uses Vision OCR. Model-based image reading requires a build made with Xcode 27 or later."
+        #endif
     }
 
     private static let instructions = """
@@ -39,7 +42,7 @@ public enum ModelReader {
     /// About a second on a recent phone.
     public static func read(_ image: CGImage) async -> String? {
         guard unavailableReason == nil else { return nil }
-        #if canImport(FoundationModels)
+        #if compiler(>=6.4) && canImport(FoundationModels)
         if #available(iOS 27.0, macOS 27.0, *) {
             let session = LanguageModelSession(model: .default, instructions: instructions)
             let response: LanguageModelSession.Response<String>

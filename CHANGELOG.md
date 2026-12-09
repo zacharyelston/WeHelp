@@ -6,6 +6,8 @@ All notable changes to WeHelp are documented here. Format follows
 ## [Unreleased]
 
 ### Changed
+- Pill-Z can build with Xcode 26 using Vision OCR. Builds made with Xcode 27
+  or later also support model-based image reading on compatible devices.
 - The presentation's eleven staff web screenshots are retaken with the new
   sidebar and teal look, on the training week's demo data (alt text and
   speaker notes updated to match).
