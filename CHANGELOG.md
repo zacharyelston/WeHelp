@@ -29,6 +29,41 @@ All notable changes to WeHelp are documented here. Format follows
 - **Denser tables and cards,** so more fits on screen.
 
 ### Added
+- Pill-Z has a Home Screen and App Store icon showing a tablet stamped with a Z.
+- The pill proof-of-concept app is named Pill-Z on screen, and carries the
+  statement NLM asks products using RxNorm data to show. The write-up
+  records NLM's terms for using the data in an app: the prescribable
+  subset is public domain with no licence
+  (`docs/spikes/pill-poc.md`, "Can the data be used in a free app?").
+- Pill search proof of concept (epic #281): a throwaway Python index and
+  search over RxNorm's public file, with a local web form. On 1,000
+  over-the-counter products, the right drug was in the top five 99.9% of
+  the time from an exact imprint with colour and shape, and 94.7% with one
+  character missing when size is known. A Swift port of the search gives
+  the same answers as the Python one (411 of 411 queries) from a 2.5 MB
+  in-memory index, and an iPhone app reads imprints live with Apple Vision,
+  drawing each reading over the camera picture with its shortlist (no
+  typing). A photo button records a test on the phone: the photo, what was
+  read, the shortlist, which drug it really was and a note, for scoring
+  Vision on real pills (#287). First phone run: a 200 mg ibuprofen was read
+  as `29` and came sixth. Vision's text reader misses stamped two-line and curved
+  imprints, so the app also asks Apple's on-device model (iOS 27) to read
+  the pill; on six test photos it read five, Vision none of the two-line
+  ones. A test is one pill, front and back, each side from the app's
+  camera (live readings, zoom, focus, a photo read round the pill it finds, or a recording while the
+  stage turns) or from photos or a movie picked from the library; front
+  and back readings are also tried joined. For a movie (stage turning
+  under a fixed light) or three or more photos, the app finds the pill,
+  lines the frames up on graph paper and combines them into one relief
+  picture where stamped imprints stand out (`pillstack` does the same on a
+  Mac, 3.8 s for an 8 s movie). Each record saves the stage's turn per
+  frame. On a Mac, `pixygrab` saves frames from a USB camera hung over
+  the stage and `pixyread` reads several pills in one frame with Vision
+  and the on-device model. NLM's C3PI image set is measured as a test source: 43,544
+  consumer-grade photos with true imprints, covering 10% of today's pill
+  appearances.
+  Not tested on photos or physical pills (`spikes/pill-poc/`,
+  `docs/spikes/pill-poc.md`).
 - Lit review: OCRX, an in-house desk scanner, as a reference and test bench
   for reading pill imprints (#278). What carries over (capture checks,
   size from an AprilTag, a colour reference) and what works against pills

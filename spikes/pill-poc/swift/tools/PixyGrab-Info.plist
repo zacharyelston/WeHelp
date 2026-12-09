@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>local.pillpoc.pixygrab</string>
+	<key>CFBundleName</key><string>PixyGrab</string>
+	<key>CFBundleExecutable</key><string>pixygrab</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSUIElement</key><true/>
+	<key>NSCameraUsageDescription</key><string>PixyGrab saves still pictures of the pill stage from the EMEET PIXY for the Pill PoC.</string>
+</dict>
+</plist>

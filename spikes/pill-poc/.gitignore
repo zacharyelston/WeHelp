@@ -1,0 +1,11 @@
+# Downloads and built indexes are not committed.
+*.zip
+*.sqlite
+*.sqlite.nolink
+pills.tsv
+parity.json
+__pycache__/
+# Swift build output and files xcodegen generates.
+swift/.build/
+swift/Package.resolved
+ios/PillPoC/Info.plist
