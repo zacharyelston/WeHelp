@@ -173,6 +173,22 @@ Measured for the library:
   Linux x86 server. A phone was not measured.
 - **Index file:** 18,777 rows, 2.5 MB as text, 0.6 MB compressed.
 
+Checked on a Mac (Apple M3, macOS 27.2, Xcode 27.2, Swift 6.4.2), from the
+same 2026-12-07 RxNorm release:
+
+- **Build:** the package needed one fix. The `pillsearch` command's folder
+  had the same name as `PillSearch` on a disk that ignores case, so its
+  target is now `PillSearchCLI`. After that the package, `PillVision`,
+  `pillread` and the `PillPoC` app all compile without warnings.
+- **Same answers as Python:** 411 of 411 queries, as on Linux.
+- **Unit tests:** 9 pass.
+- **Speed:** 1.3 ms per search (`pillsearch bench`).
+- **App in the iPhone simulator:** loads the bundled index; `L484`, white,
+  oval shows acetaminophen 500 mg first (score 1.00), and the same five
+  results and scores as the command line.
+- **Not yet checked:** the photo step and Vision, `pillread` on C3PI
+  photos, and timing on a real iPhone (#287).
+
 How the app uses Vision:
 
 - Language correction off, no lighting flatten, the photo as taken plus a
