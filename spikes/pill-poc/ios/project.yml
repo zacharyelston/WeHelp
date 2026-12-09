@@ -36,7 +36,6 @@ targets:
         # so they can be copied to a Mac.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        NSCameraUsageDescription: "Pill PoC reads what is printed on a pill with the camera. Pictures stay on this device and are not saved."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zacelston.wehelp.spike.pillpoc

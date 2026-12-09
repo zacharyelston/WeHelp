@@ -60,26 +60,27 @@ xcodegen generate
 open PillPoC.xcodeproj
 ```
 
-Choose your team under Signing, then run on an iPhone. The app is one
-camera screen with no typing: hold the pill in the dashed square, and each
-piece of text Vision reads is boxed and labelled over the picture (green
-when it matches a real imprint, yellow when not). The panel at the bottom
-shows the reading most recent frames agree on and its shortlist. Colour and
-shape menus narrow it.
+Choose your team under Signing, then run on an iPhone (use the Release
+configuration: combining frames is about ten times slower in Debug). The
+app has no camera of its own. Take the pictures with the Camera app, which
+already does focus, exposure, zoom and stabilisation better, then press
+"Choose photos or a movie":
 
-To record a test, press the round button. The app takes a full-resolution
-photo, reads it more thoroughly, and opens a sheet with what Vision read
-and a top-ten shortlist. It also lists what the camera read in the ten
-seconds before the shutter, since live readings come and go; tap any
-reading to see its shortlist. With Apple Intelligence on (iOS 27), the
-on-device model also reads the photo, and one live frame every two
-seconds: it reads stamped two-line and curved imprints that Vision misses.
-The red button records instead: keep the phone and light still and turn
-the stage slowly (or move the light round the pill) for up to 9 s. The app
-lines the frames up and combines them into one picture where a stamped
-imprint shows as bright strokes, then reads that and opens the same sheet.
-On a Mac, `swift run -c release pillstack <frames dir> <x> <y> <w> <h> <out>`
-does the same on a folder of frames.
+- **One or two photos:** the app finds the pill, crops round it, and reads
+  each photo with Vision and, with Apple Intelligence on (iOS 27), the
+  on-device model, which reads stamped two-line and curved imprints that
+  Vision misses.
+- **A movie of a few seconds, or three or more photos:** for stamped
+  imprints. Keep the phone and lamp still and turn the stage slowly, or
+  move a torch round the pill, with graph paper under it. The app lines
+  the frames up on the paper and combines them into one picture where a
+  stamped imprint shows as bright strokes, then reads that.
+
+Either way a sheet opens with the readings, each ranked by how well it
+matches a real imprint (tap one to see its top-ten shortlist), and colour
+and shape menus to narrow it. On a Mac,
+`swift run -c release pillstack <movie, frames dir or photos> <out dir>`
+does the same combining and prints what Vision reads.
 
 Tap the right drug (or "Not in the list"), add a
 note, and save. Each test is a folder on the phone, `captures/<time>/`,
@@ -89,8 +90,8 @@ tally. The folder is in the Files app (On My iPhone, Pill PoC) and in
 Finder when the phone is connected, to copy to a Mac. Do not photograph a
 patient's medicine, and keep the photos out of the repository.
 
-The simulator has no camera; the photo button reads a picture from the
-library the same way.
+In the simulator, add test pictures with `xcrun simctl addmedia booted
+<file>` and pick them the same way.
 
 **First run on a phone (iPhone 17e, 2026-12-08):** a 200 mg ibuprofen
 tablet, orange and round, was read as `29` with no colour or shape set,
@@ -131,6 +132,6 @@ The photos are for evaluation only. Keep them out of the repository.
 | `c3pi_stats.py` | Counts what the C3PI image set holds and how much of the index it covers |
 | `c3pi_sample.py` | Downloads a labelled, balanced sample of consumer-grade pill photos |
 | `swift/` | `PillSearch` library, `pillsearch` command, unit tests; `PillVision` library and `pillread` command (macOS) |
-| `ios/` | `PillPoC` app: live camera with Vision readings drawn over it, and a shortlist |
+| `ios/` | `PillPoC` app: reads photos or a movie picked from the library, combines frames for stamped imprints, and shows a shortlist |
 
 Source: National Library of Medicine (RxNorm, DailyMed).

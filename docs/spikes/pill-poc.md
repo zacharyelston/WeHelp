@@ -163,7 +163,7 @@ Written 2026-12-09 to test the on-device idea.
 | `swift/` `PillSearch` library | The same search in plain Swift, over an in-memory index loaded from a tab-separated file. No database and no dependencies | Built and tested on Linux with Swift 6.0.3 |
 | `swift/` `pillsearch` command | Search, timing, and a check against the Python answers | Built and run |
 | `swift/` `PillVision` library and `pillread` command | The Vision reading shared by the app and a Mac command that scores it on labelled photos | **Compiles on macOS** (Xcode 27.2); not run on photos. On Linux they build to an empty module and a "needs macOS" message |
-| `ios/` `PillPoC` app | One camera screen, no typing: Apple Vision reads each frame on the device, every reading is drawn over the picture and ranked by how well it matches a real imprint, and a panel shows the shortlist | Runs in the simulator on a chosen photo; not run on a phone |
+| `ios/` `PillPoC` app | Photos or a movie picked from the library (taken with the Camera app): finds the pill, combines frames for stamped imprints, reads with Apple Vision and the on-device model, ranks each reading by how well it matches a real imprint, and shows the shortlist | Earlier camera versions run on an iPhone 17e; the library version runs in the simulator and is installed on the phone |
 
 Measured for the library:
 
@@ -284,48 +284,48 @@ tablet, combined on the Mac:
   stamped imprints in fixed pharmacy and factory machines, and a moving
   phone flash is used to image paintings; no handheld pill reader found.
 
-The app's red record button does this: keep the phone and light still and
-turn the stage (or move the light). It keeps up to ten frames a second for
-up to 9 s (the full width round the square, grey, about 1 MB each),
-combines them on the phone, reads the square with Vision and the model,
-and opens the note sheet with the relief picture. The record saves it as
-`photo.jpg`, the aligned average as `mean.jpg`, and `kind: movie`.
-`pillstack` runs the same combining on a folder of frames on a Mac. Not
-yet run on the phone.
+Pictures from the library instead of the app's camera (changed
+2026-12-08). The app had its own camera screen, then a record button,
+zoom, tap to focus, and focus, exposure and white balance held while
+recording. On a stage of 1/4 inch graph paper on a tuna can, turned by
+hand, the stage jiggled and white balance was hard to manage, and the
+built-in Camera app already does focus, exposure, zoom and stabilisation
+better. So the app's camera is gone (and with it the camera permission
+and the live overlay); the person takes photos or a movie with the Camera
+app and picks them:
 
-Camera controls (added 2026-12-08), for a stage of 1/4 inch graph paper
-on a tuna can, turned by hand under a fixed light:
-
-- The test phone is an iPhone 17e: one rear camera, so no macro lens to
-  switch to and no LiDAR. A pill gets bigger by zooming, not by moving the
-  phone closer than the lens's closest focus, which the screen shows
-  ("focus from N mm", from `minimumFocusDistance`).
-- Zoom: 1x, 2x, 3x and 5x buttons and pinch, up to 10x of the main lens.
-  Starts at 2x.
-- Tap to focus and expose on a point; the lens position, ISO and exposure
-  are shown and refreshed each second.
-- While recording, focus, exposure and white balance are held where they
-  are: the change in shading between frames is what the combining uses,
-  and auto exposure would even it out.
-- Each recording saves `angles` (each frame's turn from the middle frame,
-  in degrees, from the alignment) and `camera` (zoom, lens position, ISO,
-  exposure). With the phone and light still, the turn is the direction of
-  the light relative to the pill, which a later calibrated photometric
-  stereo could use. Photos save `camera` too.
-- ARKit was not added. Its pose is the phone's in the room; here the phone
-  is still and the stage turns, so it would report no motion, and the
-  turn comes from the paper anyway. With no LiDAR it gives no depth. It
-  also takes the camera over with fewer focus and exposure controls.
-- Frames flicker, so the panel shows the reading at least two of the last
-  six frames agree on, and its shortlist. Colour and shape menus narrow
-  it; size is not asked. The person still confirms against the pill.
-- Live frames are held in memory and not saved. Nothing leaves the phone.
+- The pill is found with Vision's objectness saliency on the middle frame
+  (boxes over half the picture are dropped; the one nearest the centre is
+  kept), standing in for the dashed square. It centred the pill in all six
+  saved photos and in frames of the `L484` video.
+- One or two photos: each is read on a square 1.4 times the pill, with
+  Vision and the model (the model also on a tight square).
+- A movie (ten frames a second, at most 90, longer side 1920) or three or
+  more photos: frames are aligned on a band 3.5 times the pill (the paper
+  round it is what registration needs), combined as above, and the relief,
+  its inverse and a colour still are read with Vision; the relief, the
+  aligned average and the still with the model. Frames whose turn jumps
+  more than 4° from their neighbours' median are dropped (jiggle).
+- The combining was rewritten to count values per pixel instead of
+  sorting: the `L484` movie takes 3.8 s on the Mac in release and reads
+  `L484`, 64 of 77 frames used. A debug build is about ten times slower,
+  so phone builds use Release.
+- In the simulator, picking the `L484` movie opened the note sheet with
+  the relief; the model read `L484` and also `L43` (a real imprint, so it
+  scored 1.00 too). On a tie the longer reading now comes first.
+- Each record saves `angles` (each frame's turn from the middle frame,
+  from the alignment), `media` (photo or movie, how many, pixel size),
+  `photo.jpg` (the relief or the photo) and `mean.jpg`/`still.jpg` or
+  `photo2.jpg`. With the phone and light still, the turn is the direction
+  of the light relative to the pill, which a later calibrated photometric
+  stereo could use.
+- ARKit was not added: its pose is the phone's in the room; here the phone
+  is still and the stage turns, and the turn comes from the paper anyway.
+  The iPhone 17e has no LiDAR.
+- Not yet run on the phone with the person's own Camera-app movies.
 
 Recording tests (added 2026-12-08, for the 20 real pills #287 asks for):
 
-- The round button takes a full-resolution photo (the largest the camera
-  format allows, not the 1080p live frames) and reads the dashed square of
-  it with the slower `pillread` method, high-contrast copy included.
 - A sheet shows what Vision read, colour and shape pickers, and a top-ten
   shortlist (the live panel shows five). The person taps the right drug or
   "Not in the list" and writes a note: what the pill is, the light,

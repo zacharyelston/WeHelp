@@ -110,7 +110,7 @@ struct CaptureSheet: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle(draft.frames.map { "\($0) frames combined" } ?? "Note this pill")
+            .navigationTitle(draft.frames.map { "\($0) \(draft.media?.kind == "photos" ? "photos" : "frames") combined" } ?? "Note this pill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -125,7 +125,7 @@ struct CaptureSheet: View {
 
     /// Where a reading came from: the model or Vision on the photo, or Vision live.
     private func source(_ text: String) -> String {
-        draft.model.contains(text) ? "model" : draft.readings.contains(text) ? "photo" : "live"
+        draft.model.contains(text) ? "model" : draft.readings.contains(text) ? "vision" : "live"
     }
 
     private func choiceRow(place: Int, candidate: Candidate) -> some View {
@@ -162,11 +162,11 @@ struct CaptureSheet: View {
             chosenGroup: rank == nil ? nil : chosen,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
             index: model.index?.source ?? "",
-            kind: draft.frames == nil ? nil : "movie",
+            kind: draft.media?.kind,
             frames: draft.frames,
             extras: draft.extras.isEmpty ? nil : draft.extras.keys.sorted(),
             angles: draft.angles,
-            camera: draft.camera
+            media: draft.media
         )
         do {
             try model.store.save(record, photo: draft.photo, extras: draft.extras)

@@ -43,9 +43,10 @@ public enum LightStack {
     }
 
     /// `frames` are 8-bit grey, all the same size, in time order. Nil when
-    /// fewer than eight could be aligned.
-    public static func combine(_ frames: [CGImage], progress: (@Sendable (Double) -> Void)? = nil) -> Result? {
-        guard frames.count >= 8, let first = frames.first else { return nil }
+    /// fewer than `minFrames` could be aligned.
+    public static func combine(_ frames: [CGImage], minFrames: Int = 8,
+                               progress: (@Sendable (Double) -> Void)? = nil) -> Result? {
+        guard frames.count >= max(3, minFrames), let first = frames.first else { return nil }
         let w = first.width, h = first.height
         let refIndex = frames.count / 2
         let ref = frames[refIndex]
@@ -66,9 +67,8 @@ public enum LightStack {
         }
 
         let extent = CGRect(x: 0, y: 0, width: w, height: h)
-        var reliefs: [[UInt8]] = []
+        var greys: [[UInt8]] = []
         var angles: [Double] = []
-        var sum = [Float](repeating: 0, count: w * h)
         for (n, frame) in frames.enumerated() {
             defer { done += 1; progress?(Double(done) / steps) }
             guard var m = toRef[n] else { continue }
@@ -85,20 +85,74 @@ public enum LightStack {
             angles.append(Double(atan2(m.columns.0.y, m.columns.0.x)) * 180 / .pi)
             var grey = [UInt8](repeating: 0, count: w * h)
             ctx.render(aligned, toBitmap: &grey, rowBytes: w, bounds: extent, format: .R8, colorSpace: nil)
-            for i in 0..<grey.count { sum[i] += Float(grey[i]) }
-            reliefs.append(relief(grey, w: w, h: h))
+            greys.append(grey)
         }
-        guard reliefs.count >= 8 else { return nil }
 
-        // Per-pixel spread of relief over the frames.
-        let count = reliefs.count
-        var spread = [Float](repeating: 0, count: w * h)
-        var column = [UInt8](repeating: 0, count: count)
+        // A frame that lined up wrong shows as a jump in turn against its
+        // neighbours (a hand-held movie gave +14 and -25 degrees among
+        // frames within 2 of each other). Drop those. Photos can turn a lot
+        // between shots, so a short set is kept whole.
+        var keep = Array(greys.indices)
+        if greys.count >= 8 {
+            keep = greys.indices.filter { k in
+                let near = (max(0, k - 2)...min(angles.count - 1, k + 2)).filter { $0 != k }.map { angles[$0] }.sorted()
+                return abs(angles[k] - near[near.count / 2]) <= 4
+            }
+        }
+        guard keep.count >= max(3, minFrames) else { return nil }
+        // Relief values laid out pixel by pixel (all frames of pixel 0, then
+        // pixel 1, ...), so each pixel's column is contiguous.
+        let count = keep.count, n = w * h
+        var sum = [Float](repeating: 0, count: n)
+        var columns = [UInt8](repeating: 0, count: n * count)
+        sum.withUnsafeMutableBufferPointer { s in
+            columns.withUnsafeMutableBufferPointer { c in
+                for (slot, k) in keep.enumerated() {
+                    let r = relief(greys[k], w: w, h: h)
+                    greys[k].withUnsafeBufferPointer { g in
+                        r.withUnsafeBufferPointer { rp in
+                            for i in 0..<n {
+                                s[i] += Float(g[i])
+                                c[i * count + slot] = rp[i]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        angles = keep.map { angles[$0] }
+        greys = []
+
+        // Per-pixel spread of relief over the frames: a 256-bin count per
+        // pixel finds the 15th and 85th percentiles without sorting.
+        var spread = [Float](repeating: 0, count: n)
         let lo = Int(Double(count - 1) * 0.15), hi = Int(Double(count - 1) * 0.85)
-        for i in 0..<(w * h) {
-            for k in 0..<count { column[k] = reliefs[k][i] }
-            column.sort()
-            spread[i] = Float(column[hi]) - Float(column[lo])
+        columns.withUnsafeBufferPointer { c in
+            spread.withUnsafeMutableBufferPointer { out in
+                var bins = [Int32](repeating: 0, count: 256)
+                bins.withUnsafeMutableBufferPointer { b in
+                    for i in 0..<n {
+                        let base = i * count
+                        var minV = 255, maxV = 0
+                        for k in 0..<count {
+                            let v = Int(c[base + k])
+                            b[v] += 1
+                            if v < minV { minV = v }
+                            if v > maxV { maxV = v }
+                        }
+                        var seen = 0, loV = minV, hiV = maxV, foundLo = false
+                        for v in minV...maxV {
+                            let m = Int(b[v])
+                            if m == 0 { continue }
+                            b[v] = 0
+                            if !foundLo && seen + m > lo { loV = v; foundLo = true }
+                            if seen <= hi && seen + m > hi { hiV = v }
+                            seen += m
+                        }
+                        out[i] = Float(hiV - loV)
+                    }
+                }
+            }
         }
         guard let reliefImage = greyImage(stretch(spread), w: w, h: h),
               let meanImage = greyImage(stretch(sum.map { $0 / Float(count) }), w: w, h: h) else { return nil }
@@ -160,30 +214,6 @@ public enum LightStack {
         return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: w,
                        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0),
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-    }
-
-    /// An 8-bit grey copy of the square `rect` (top-left origin, pixels) of
-    /// a camera frame's luma plane: what `combine` takes. Copies, so the
-    /// camera's buffer goes back to its pool at once.
-    public static func greyCrop(_ buffer: CVPixelBuffer, rect: CGRect) -> CGImage? {
-        CVPixelBufferLockBaseAddress(buffer, .readOnly)
-        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
-        let planar = CVPixelBufferIsPlanar(buffer)
-        guard let base = planar ? CVPixelBufferGetBaseAddressOfPlane(buffer, 0) : CVPixelBufferGetBaseAddress(buffer),
-              planar else { return nil }   // luma plane of 420 YpCbCr frames only
-        let rowBytes = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0)
-        let bw = CVPixelBufferGetWidthOfPlane(buffer, 0), bh = CVPixelBufferGetHeightOfPlane(buffer, 0)
-        let r = rect.integral.intersection(CGRect(x: 0, y: 0, width: bw, height: bh))
-        let x0 = Int(r.minX), y0 = Int(r.minY), w = Int(r.width), h = Int(r.height)
-        guard w > 0, h > 0 else { return nil }
-        var bytes = [UInt8](repeating: 0, count: w * h)
-        let src = base.assumingMemoryBound(to: UInt8.self)
-        bytes.withUnsafeMutableBufferPointer { dst in
-            for y in 0..<h {
-                memcpy(dst.baseAddress! + y * w, src + (y0 + y) * rowBytes + x0, w)
-            }
-        }
-        return greyImage(bytes, w: w, h: h)
     }
 }
 #endif

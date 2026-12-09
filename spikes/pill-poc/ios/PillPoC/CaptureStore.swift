@@ -21,11 +21,11 @@ struct CaptureRecord: Codable, Identifiable {
     var note: String
     var index: String            // RxNorm file the index was built from
     var photo = "photo.jpg"
-    var kind: String? = nil      // "movie" for a recording combined into a relief picture; nil for a photo
-    var frames: Int? = nil       // movie: frames combined
-    var extras: [String]? = nil  // movie: other pictures saved beside photo.jpg (mean.jpg)
-    var angles: [Double]? = nil  // movie: each frame's turn from the middle one, degrees (LightStack)
-    var camera: Camera.Settings? = nil   // zoom, focus and exposure when taken
+    var kind: String? = nil      // photo, photos or movie (older records: nil for a photo, movie for a recording)
+    var frames: Int? = nil       // combined: frames or photos used for the relief picture in photo.jpg
+    var extras: [String]? = nil  // other pictures beside photo.jpg: mean.jpg and still.jpg, or photo2.jpg
+    var angles: [Double]? = nil  // combined: each frame's turn from the middle one, degrees (LightStack)
+    var media: MediaInfo? = nil  // what was picked
 }
 
 /// Saved tests, in the app's Documents folder: captures/<id>/photo.jpg and

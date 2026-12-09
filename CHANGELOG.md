@@ -38,12 +38,13 @@ All notable changes to WeHelp are documented here. Format follows
   as `29` and came sixth. Vision's text reader misses stamped two-line and curved
   imprints, so the app also asks Apple's on-device model (iOS 27) to read
   the pill; on six test photos it read five, Vision none of the two-line
-  ones. A record button films the pill while the stage turns under a
-  fixed light, lines the frames up and combines them into one relief
+  ones. The app now has no camera of its own: the person takes photos or
+  a movie with the Camera app and picks them. The app finds the pill, and
+  for a movie (stage turning under a fixed light) or three or more photos
+  lines the frames up on graph paper and combines them into one relief
   picture where stamped imprints stand out (`pillstack` does the same on a
-  Mac). Zoom buttons and pinch, tap to focus, focus and exposure held
-  while recording; each recording saves the stage's turn per frame and
-  the camera settings. NLM's C3PI image set is measured as a test source: 43,544
+  Mac, 3.8 s for an 8 s movie). Each record saves the stage's turn per
+  frame. NLM's C3PI image set is measured as a test source: 43,544
   consumer-grade photos with true imprints, covering 10% of today's pill
   appearances.
   Not tested on photos or physical pills (`spikes/pill-poc/`,
