@@ -31,6 +31,10 @@ targets:
       path: WeHelp/Info.plist
       properties:
         UILaunchScreen: {}
+        # Take the version and build number from the build settings, so
+        # MARKETING_VERSION and ios/testflight.sh's build number reach the app.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Export compliance is answered in App Store Connect for each build,
         # not declared here. The bundled WebRTC library brings its own
         # (standard, IETF) DTLS-SRTP, so the answer is "Standard encryption
