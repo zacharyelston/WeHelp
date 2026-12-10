@@ -18,6 +18,9 @@ All notable changes to WeHelp are documented here. Format follows
   app does not declare `ITSAppUsesNonExemptEncryption: false`, which would
   mean "None". `ios/project.yml` says how to stop the question once App
   Store Connect issues a compliance code.
+- The app's version and build number now come from `MARKETING_VERSION` and
+  `CURRENT_PROJECT_VERSION`; the Info.plist had fixed "1.0" and "1". The
+  TestFlight export no longer renumbers builds.
 
 ### Changed
 - The iOS app's bundle ID is now `net.orryx.wehelp` (was
