@@ -219,12 +219,14 @@ Reference data (what a pill looks like):
 
 | Candidate | Verdict |
 |---|---|
-| **DailyMed SPL bulk downloads** (NLM) | **adopt**: the only current public source found for imprint, color, shape, size and score. Full sets plus daily, weekly and monthly update zips. Human Rx is about 17 GB and OTC about 33 GB, so parsing belongs in a central build, not on the Back Office. US government work; NLM asks for attribution. DailyMed-specific reuse terms *unverified* |
+| **RxNorm Current Prescribable Content** (NLM) | **adopt, acquire first** (first look 2026-12-08, [spikes/pill-data-sources.md](spikes/pill-data-sources.md)): one 75 MB file, no licence or login, public domain with acknowledgement. It carries the DailyMed appearance fields per product. Measured on the 2026-12-07 release: about 50,300 solid-form entries, of which 97% have an imprint and 98% or more have color, shape, size and score, plus NDC and DEA schedule. Small enough to load on the Back Office. Its coverage against DailyMed, product by product, is not yet compared |
+| **DailyMed SPL bulk downloads** (NLM) | **adopt as the reference**: the origin of the appearance fields, with label text. Full sets plus daily, weekly and monthly update zips. Human Rx is 16.9 GB and OTC 33.2 GB, mostly packaging images, so parsing belongs in a central build, not on the Back Office. In a one-day sample of 236 solid oral labels, 98% had an imprint and all had color, shape, size and score. US government work; NLM asks for "Source: National Library of Medicine" (read at the source) |
 | DailyMed v2 web API | **skip** for search: no query by imprint, color or shape. Useful for fetching one label by SET ID |
 | NLM Pillbox final dataset | **reference**: retired January 2021; NLM states it should not be used for identification. Its schema (`SPLIMPRINT`, `SPLCOLOR`, `SPLSHAPE`) is the model for ours |
 | Pillbox source scripts (HHS, GitHub) | **reference**: Python scripts that turn SPL files into a pill-focused view. Read before writing a parser. Activity and license *unverified* |
-| RxNorm `getNDCProperties` | **reference**: returns imprint and color for a known NDC; a cross-check on parsed data, not a search |
-| openFDA NDC endpoint | **evaluate**: no appearance fields at top level; a possible source for DEA schedule and marketing status if SPL parsing does not give them cleanly |
+| RxNorm `getNDCProperties` | **reference**: returns imprint, color, shape, size and score for a known NDC (confirmed); the same data as the file above, one product at a time |
+| openFDA NDC file | **adopt as a cross-check**: 27 MB, 138,906 products, CC0. No appearance fields; carries DEA schedule and marketing dates |
+| FDA NSDE file | **reference**: 674,857 NDC rows with marketing start and end dates; no appearance and no DEA schedule |
 | NLM RxImage API | **dead**: shut down December 2021 |
 | Commercial identifiers (Drugs.com and similar) | **skip**: licensing terms unknown; would add an outside dependency to a clinical path |
 
@@ -232,7 +234,7 @@ Images (for evaluation and, later, a model):
 
 | Candidate | Verdict |
 |---|---|
-| Labeler-submitted SPLIMAGE files in DailyMed zips | **evaluate**: the spec defines 1024x768 JPEGs shipped beside the label XML. Coverage across labels is *unverified*; measure it in the first data probe |
+| Labeler-submitted SPLIMAGE files in DailyMed zips | **evaluate**: the spec defines 1024x768 JPEGs shipped beside the label XML. Coverage is low in a first sample: 6 of 236 solid oral labels (2.5%) in one day of updates. Confirm on a monthly file (#273), but do not plan on DailyMed for pill photos |
 | NLM C3PI image set | **adopt for evaluation only**: about 4,000 reference and 133,000 consumer-grade images per the catalog; frozen since 2018; ODbL. Counts differ between sources |
 | ePillID benchmark | **reference**: 13k images, 4,902 pill types, mostly one image per class. The standard low-shot benchmark |
 | MEDISEG (2026) | **reference**: 32 pill types, multi-pill scenes. Relevant to detecting several pills in one photo, not to identification at scale |
